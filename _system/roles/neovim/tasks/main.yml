@@ -126,6 +126,13 @@
     creates: "{{ ansible_env.HOME }}/.local/bin/selene"
   when: ansible_facts.os_family == "Debian"
 
+# the release zip does not preserve the executable bit
+- name: Make selene executable (Ubuntu)
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/.local/bin/selene"
+    mode: "0755"
+  when: ansible_facts.os_family == "Debian"
+
 - name: Download taplo archive (Ubuntu)
   ansible.builtin.get_url:
     url: "https://github.com/tamasfe/taplo/releases/download/{{ neovim_taplo_version }}/taplo-linux-x86_64.gz"
