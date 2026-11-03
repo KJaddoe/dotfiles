@@ -21,12 +21,17 @@
     mode: "0755"
   when: ansible_facts.os_family == "Debian"
 
-- name: Add Microsoft signing key (Ubuntu)
+- name: Add Microsoft signing keys (Ubuntu)
   become: true
   ansible.builtin.get_url:
-    url: https://packages.microsoft.com/keys/microsoft.asc
-    dest: /etc/apt/keyrings/microsoft.asc
+    url: "https://packages.microsoft.com/keys/{{ item }}"
+    dest: "/etc/apt/keyrings/{{ item }}"
     mode: "0644"
+  # Newer Ubuntu repos (26.04+) are signed with the 2025 key, older ones with
+  # the original key, so trust both.
+  loop:
+    - microsoft.asc
+    - microsoft-2025.asc
   when: ansible_facts.os_family == "Debian"
 
 - name: Add Microsoft SQL Server repository (Ubuntu)
@@ -38,7 +43,7 @@
     suites: "{{ ansible_facts.distribution_release }}"
     components: main
     architectures: amd64
-    signed_by: /etc/apt/keyrings/microsoft.asc
+    signed_by: /etc/apt/keyrings/microsoft.asc /etc/apt/keyrings/microsoft-2025.asc
     state: present
   when: ansible_facts.os_family == "Debian"
 
