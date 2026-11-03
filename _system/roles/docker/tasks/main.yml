@@ -42,7 +42,7 @@
     name: docker
     types: deb
     uris: https://download.docker.com/linux/ubuntu
-    suites: "{{ ansible_facts.lsb.codename }}"
+    suites: "{{ ansible_facts.distribution_release }}"
     components: stable
     architectures: "{{ deb_architecture }}"
     signed_by: /etc/apt/keyrings/docker.gpg
