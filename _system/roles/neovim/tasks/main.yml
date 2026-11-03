@@ -14,12 +14,24 @@
     update_cache: yes
   when: ansible_facts.os_family == "Debian"
 
+# The PPA lags new Ubuntu releases; adding it before it publishes the release
+# makes every later apt update fail. Fall back to the distro neovim until then.
+- name: Check whether the neovim stable PPA supports this Ubuntu release
+  ansible.builtin.uri:
+    url: "https://ppa.launchpadcontent.net/neovim-ppa/stable/ubuntu/dists/{{ ansible_facts.distribution_release }}/Release"
+    method: HEAD
+    status_code: [200, 404]
+  register: neovim_ppa_release
+  when: ansible_facts.os_family == "Debian"
+
 - name: Add neovim stable PPA (Ubuntu)
   become: true
   ansible.builtin.command: add-apt-repository -y ppa:neovim-ppa/stable
   register: neovim_ppa
   changed_when: "'already exists' not in neovim_ppa.stdout"
-  when: ansible_facts.os_family == "Debian"
+  when:
+    - ansible_facts.os_family == "Debian"
+    - neovim_ppa_release.status == 200
 
 - name: Install neovim (Ubuntu)
   become: true
