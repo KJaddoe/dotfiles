@@ -1,12 +1,24 @@
 #!/bin/bash
 #
 # Run all dotfiles installers.
-set -e
+# A failing installer is reported but does not stop the remaining ones.
 
-cd "$(dirname "$0")"/..
+cd "$(dirname "$0")"/.. || exit 1
+
+failed=()
 
 # find the installers and run them iteratively
-git ls-tree --name-only -r HEAD | grep install.sh | while read -r installer; do
+while read -r installer; do
     echo "› ${installer}..."
-    sh -c "$installer"
-done
+    if ! sh -c "$installer"; then
+        echo "✗ ${installer} failed"
+        failed+=("$installer")
+    fi
+done < <(git ls-tree --name-only -r HEAD | grep 'install\.sh$')
+
+if [ ${#failed[@]} -gt 0 ]; then
+    echo ''
+    echo "The following installers failed:"
+    printf '  - %s\n' "${failed[@]}"
+    exit 1
+fi
