@@ -41,13 +41,40 @@
     state: present
   when: ansible_facts.os_family == "Debian"
 
-- name: Install PowerShell (Ubuntu)
+- name: Update apt cache for the Microsoft repository (Ubuntu)
+  become: true
+  ansible.builtin.apt:
+    update_cache: yes
+  changed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+# Microsoft does not publish powershell for every Ubuntu release (26.04 has
+# none), so fall back to the pinned upstream .deb when apt has no candidate.
+- name: Check whether apt can provide PowerShell (Ubuntu)
+  ansible.builtin.command: apt-cache show powershell
+  register: powershell_apt
+  changed_when: false
+  failed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+- name: Install PowerShell from the Microsoft repository (Ubuntu)
   become: true
   ansible.builtin.apt:
     name: powershell
     state: present
-    update_cache: yes
-  when: ansible_facts.os_family == "Debian"
+  when:
+    - ansible_facts.os_family == "Debian"
+    - powershell_apt.rc == 0
+
+- name: Install PowerShell from the upstream .deb (Ubuntu)
+  become: true
+  ansible.builtin.apt:
+    deb: >-
+      https://github.com/PowerShell/PowerShell/releases/download/v{{ powershell_version
+      }}/powershell_{{ powershell_version }}-1.deb_{{ deb_architecture }}.deb
+  when:
+    - ansible_facts.os_family == "Debian"
+    - powershell_apt.rc != 0
 
 - name: Install PowerShell (macOS)
   community.general.homebrew:
