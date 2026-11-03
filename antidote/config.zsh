@@ -7,17 +7,23 @@ command_exists() {
   command -v "$1" >/dev/null 2>&1
 }
 
-# Set Antidote path dynamically
+# Set Antidote path dynamically: use the first location that actually exists
+ANTIDOTE_PATH=""
+antidote_candidates=(
+  "$HOME/.zsh_plugins/antidote/antidote.zsh"   # antidote/install.sh (Ubuntu)
+  "$HOME/.antidote/antidote.zsh"
+  "/usr/local/share/antidote/antidote.zsh"
+)
 if command_exists brew; then
-  # If Homebrew is installed, check the install location
-  ANTIDOTE_PATH="$(brew --prefix)/opt/antidote/share/antidote/antidote.zsh"
-elif [[ -f "/usr/local/share/antidote/antidote.zsh" ]]; then
-  ANTIDOTE_PATH="/usr/local/share/antidote/antidote.zsh"
-elif [[ -f "$HOME/.antidote/antidote.zsh" ]]; then
-  ANTIDOTE_PATH="$HOME/.antidote/antidote.zsh"
-else
-  ANTIDOTE_PATH=""
+  antidote_candidates=("$(brew --prefix)/opt/antidote/share/antidote/antidote.zsh" $antidote_candidates)
 fi
+for candidate in $antidote_candidates; do
+  if [[ -f "$candidate" ]]; then
+    ANTIDOTE_PATH="$candidate"
+    break
+  fi
+done
+unset antidote_candidates candidate
 
 # Source Antidote if found
 if [[ -n "$ANTIDOTE_PATH" ]]; then
