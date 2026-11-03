@@ -19,6 +19,9 @@
       - libgmp-dev
       - libsodium-dev
       - libicu-dev
+      # vfox-php enables pdo_pgsql whenever pg_config exists, which the
+      # postgresql server install provides without the client headers
+      - libpq-dev
     state: present
     update_cache: yes
   become: true
