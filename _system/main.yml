@@ -38,6 +38,7 @@
     - { role: hadolint, tags: hadolint }
     - { role: betterleaks, tags: betterleaks }
     - { role: fzf, tags: fzf }
+    - { role: tmux, tags: tmux }
     - { role: zoxide, tags: zoxide }
     - { role: eza, tags: eza }
     - { role: bat, tags: bat }

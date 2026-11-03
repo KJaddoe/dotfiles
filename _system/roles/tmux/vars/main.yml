@@ -1,0 +1,3 @@
+---
+tmux_tpm_version: v3.1.0
+tmux_tpm_dir: "{{ ansible_env.HOME }}/.tmux/plugins/tpm"

@@ -131,7 +131,7 @@ request), run `script/test-hooks`; see `docs/architecture.md` for the per-suite 
 
 ## Tmux
 
-to install the tmux plugins you will have to manually do `prefix + I` to install the plugins using tpm. The set prefix is `ctrl + b`
+The `tmux` Ansible role installs tmux (apt on Ubuntu, Homebrew on macOS) and clones [TPM](https://github.com/tmux-plugins/tpm) to `~/.tmux/plugins/tpm`. To install the plugins themselves, press `prefix + I` once in tmux. The prefix is `ctrl + b`.
 
 Copy mode (`prefix + [`) uses vim keys: `v` starts a selection, `V` selects lines, `ctrl + v` toggles a block selection and `y` yanks to the system clipboard. `prefix + v` opens the current pane's whole scrollback read-only in nvim, in a popup; `:q` closes it.
 

@@ -1,0 +1,20 @@
+---
+- name: Install tmux (Ubuntu)
+  ansible.builtin.apt:
+    name: tmux
+    state: present
+    update_cache: true
+  when: ansible_facts.os_family == "Debian"
+  become: true
+
+- name: Install tmux (macOS)
+  community.general.homebrew:
+    name: tmux
+    state: present
+  when: ansible_facts.os_family == "Darwin"
+
+- name: Clone TPM
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm
+    dest: "{{ tmux_tpm_dir }}"
+    version: "{{ tmux_tpm_version }}"
