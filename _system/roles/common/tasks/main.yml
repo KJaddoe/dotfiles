@@ -64,16 +64,30 @@
     state: present
   when: ansible_facts.os_family == "Darwin"
 
-- name: Get the zsh path
+# On Ubuntu use the apt zsh installed above: `which zsh` can resolve to the
+# Homebrew one, and a login shell must not depend on Homebrew being intact.
+- name: Get the zsh path (macOS)
   shell: which zsh
-  register: bin_zsh
+  register: bin_zsh_macos
+  changed_when: false
+  when: ansible_facts.os_family == "Darwin"
+
+- name: Set the zsh path
+  set_fact:
+    zsh_path: >-
+      {{ '/usr/bin/zsh' if ansible_facts.os_family == 'Debian'
+         else bin_zsh_macos.stdout }}
 
 - name: Ensure zsh path is listed in /etc/shells
   become: true
   lineinfile:
     path: /etc/shells
-    line: "{{ bin_zsh.stdout }}"
+    line: "{{ zsh_path }}"
     state: present
 
+# chsh run as the user prompts for a password Ansible cannot answer
 - name: Set zsh as default shell
-  shell: chsh -s "{{ bin_zsh.stdout }}"
+  become: true
+  user:
+    name: "{{ ansible_user_id }}"
+    shell: "{{ zsh_path }}"
