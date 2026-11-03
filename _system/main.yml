@@ -2,6 +2,11 @@
 - hosts: localhost
   vars:
     should_be_root: "{{ true if ansible_pkg_mgr != 'brew' else false }}"
+    # apt names architectures differently from the kernel (x86_64 -> amd64);
+    # a repo declared with the kernel name is silently ignored by apt.
+    deb_architecture: >-
+      {{ {'x86_64': 'amd64', 'aarch64': 'arm64', 'armv7l': 'armhf'}
+         .get(ansible_architecture, ansible_architecture) }}
   roles:
     # essentials
     - { role: common, tags: common }

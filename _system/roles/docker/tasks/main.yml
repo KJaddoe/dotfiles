@@ -44,7 +44,7 @@
     uris: https://download.docker.com/linux/ubuntu
     suites: "{{ ansible_facts.lsb.codename }}"
     components: stable
-    architectures: "{{ ansible_architecture }}"
+    architectures: "{{ deb_architecture }}"
     signed_by: /etc/apt/keyrings/docker.gpg
     state: present
   when: ansible_facts.os_family == "Debian"

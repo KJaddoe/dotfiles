@@ -26,7 +26,7 @@
     uris: https://cli.github.com/packages
     suites: stable
     components: main
-    architectures: "{{ ansible_architecture }}"
+    architectures: "{{ deb_architecture }}"
     signed_by: /usr/share/keyrings/githubcli-archive-keyring.gpg
     state: present
   when: ansible_facts.os_family == "Debian"
