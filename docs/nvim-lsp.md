@@ -50,8 +50,9 @@ built-in comment operator, so `gci` / `gco` would read as comment-a-textobject.
 
 `gra` and `grn` are nvim's own defaults, kept rather than rebound. `gra` covers visual mode as
 well as normal, and that is the point: TypeScript offers its extract refactors (extract to
-constant, to a method, to a function) only for a selected range. Cursor-only, ts_ls returns two
-actions on a typical expression; over a selection of that same expression it returns five.
+constant, to a method, to a function) only for a selected range. Cursor-only, ts_ls (the server
+before TypeScript 7) returned two actions on a typical expression; over a selection of that same
+expression it returned five.
 
 The other three request a single code-action *kind* and apply it. Source-kind actions never
 appear in the `gra` list, which only offers what the cursor or selection resolves to, so they
@@ -63,7 +64,9 @@ well as definition or hover: eslint offers neither of those two and would otherw
 trigger the attach that binds `<leader>cf`.
 
 Organize-imports already runs on every save (`lsp_autocommands.lua`), so `<leader>cm` and
-`<leader>cu` are for doing it mid-edit.
+`<leader>cu` are for doing it mid-edit. TypeScript 7's `tsc --lsp` advertises no add-missing-imports
+source action, so `<leader>cm` is absent in TypeScript buffers; add a missing import through the
+diagnostic's quick fix with `gra` instead.
 
 ## "No implementations found" is usually correct
 

@@ -72,14 +72,23 @@ M.on_attach = function(bufnr)
   -- Rename and code action are Neovim's own grn and gra, which already cover
   -- normal and visual mode; the source-kind actions below have no built-in.
 
+  -- A kind list binds the first one advertised: TypeScript 7's `tsc --lsp`
+  -- names its kinds without the `.ts` suffix that tsserver-based servers use.
   for _, action in ipairs({
-    { "<leader>cf", "source.fixAll.eslint", "Fix all (eslint)" },
-    { "<leader>cm", "source.addMissingImports.ts", "Add missing imports" },
-    { "<leader>cu", "source.removeUnusedImports.ts", "Remove unused imports" },
+    { "<leader>cf", { "source.fixAll.eslint" }, "Fix all (eslint)" },
+    { "<leader>cm", { "source.addMissingImports.ts" }, "Add missing imports" },
+    {
+      "<leader>cu",
+      { "source.removeUnusedImports.ts", "source.removeUnusedImports" },
+      "Remove unused imports",
+    },
   }) do
-    local lhs, kind, desc = action[1], action[2], action[3]
-    if advertises(bufnr, kind) then
-      keymap(lhs, source_action(kind), bufnr, desc)
+    local lhs, kinds, desc = action[1], action[2], action[3]
+    for _, kind in ipairs(kinds) do
+      if advertises(bufnr, kind) then
+        keymap(lhs, source_action(kind), bufnr, desc)
+        break
+      end
     end
   end
   keymap("<leader>gl", vim.diagnostic.open_float, bufnr, "Line diagnostics")

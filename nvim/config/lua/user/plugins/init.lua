@@ -512,29 +512,18 @@ require("lazy").setup({
       -- LSP SERVER CONFIGS
       -- ======================
 
-      vim.lsp.config("ts_ls", {
+      -- TypeScript 7's native compiler serves LSP itself (`tsc --lsp`); it ships no tsserver,
+      -- so typescript-language-server (ts_ls) cannot start against it. Only the inlay hint
+      -- preferences differ from nvim-lspconfig's tsc defaults.
+      vim.lsp.config("tsc", {
         capabilities = capabilities,
         settings = {
-          javascript = {
+          ["js/ts"] = {
             inlayHints = {
-              includeInlayEnumMemberValueHints = true,
-              includeInlayFunctionLikeReturnTypeHints = true,
-              includeInlayFunctionParameterTypeHints = true,
-              includeInlayParameterNameHints = "all",
-              includeInlayParameterNameHintsWhenArgumentMatchesName = true,
-              includeInlayPropertyDeclarationTypeHints = true,
-              includeInlayVariableTypeHints = true,
-            },
-          },
-          typescript = {
-            inlayHints = {
-              includeInlayEnumMemberValueHints = true,
-              includeInlayFunctionLikeReturnTypeHints = true,
-              includeInlayFunctionParameterTypeHints = true,
-              includeInlayParameterNameHints = "all",
-              includeInlayParameterNameHintsWhenArgumentMatchesName = true,
-              includeInlayPropertyDeclarationTypeHints = true,
-              includeInlayVariableTypeHints = true,
+              parameterNames = {
+                enabled = "all",
+                suppressWhenArgumentMatchesName = false,
+              },
             },
           },
         },
@@ -720,7 +709,7 @@ require("lazy").setup({
       -- ======================
 
       vim.lsp.enable({
-        "ts_ls",
+        "tsc",
         "yamlls",
         "cssls",
         "vimls",
