@@ -40,6 +40,46 @@
     state: link
   when: ansible_facts.os_family == "Debian"
 
+# nvim-treesitter compiles parsers with the tree-sitter CLI and needs a native
+# build (0.26.1+): the npm package lacks the native JS runtime it relies on.
+- name: Install tree-sitter CLI (macOS)
+  community.general.homebrew:
+    name: tree-sitter-cli
+    state: present
+  when: ansible_facts.os_family == "Darwin"
+
+- name: Create tree-sitter CLI versioned install directory (Ubuntu)
+  ansible.builtin.file:
+    path: "{{ neovim_tree_sitter_dir }}"
+    state: directory
+    mode: "0755"
+  when: ansible_facts.os_family == "Debian"
+
+- name: Download tree-sitter CLI archive (Ubuntu)
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/tree-sitter/tree-sitter/releases/download/v{{
+      neovim_tree_sitter_version }}/{{ neovim_tree_sitter_asset }}.zip
+    dest: "{{ neovim_tree_sitter_dir }}/tree-sitter.zip"
+    mode: "0644"
+    checksum: "sha256:{{ neovim_tree_sitter_sha256[neovim_tree_sitter_asset] }}"
+  when: ansible_facts.os_family == "Debian"
+
+- name: Extract tree-sitter CLI (Ubuntu)
+  ansible.builtin.unarchive:
+    src: "{{ neovim_tree_sitter_dir }}/tree-sitter.zip"
+    dest: "{{ neovim_tree_sitter_dir }}"
+    remote_src: true
+    creates: "{{ neovim_tree_sitter_dir }}/tree-sitter"
+  when: ansible_facts.os_family == "Debian"
+
+- name: Symlink tree-sitter CLI into PATH (Ubuntu)
+  ansible.builtin.file:
+    src: "{{ neovim_tree_sitter_dir }}/tree-sitter"
+    dest: "{{ ansible_env.HOME }}/.local/bin/tree-sitter"
+    state: link
+  when: ansible_facts.os_family == "Debian"
+
 - name: Create js-debug versioned install directory
   ansible.builtin.file:
     path: "{{ ansible_env.HOME }}/.local/share/js-debug-v{{ neovim_js_debug_version }}"

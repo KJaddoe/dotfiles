@@ -13,6 +13,16 @@
   register: npm_global
   changed_when: "'added' in npm_global.stdout or 'changed' in npm_global.stdout"
 
+- name: List global npm packages
+  ansible.builtin.command: mise exec -- npm ls -g --depth=0 --json
+  register: npm_global_list
+  changed_when: false
+
+- name: Uninstall retired global npm packages
+  ansible.builtin.command: mise exec -- npm uninstall -g {{ item }}
+  loop: "{{ npm_global_packages_absent }}"
+  when: item in (npm_global_list.stdout | from_json).get('dependencies', {})
+
 - name: Verify Node installation
   ansible.builtin.command: mise exec -- node -v
   register: node_verify

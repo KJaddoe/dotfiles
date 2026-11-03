@@ -1,6 +1,12 @@
 ---
 node_version: "22"
 
+# Removed from the npm globals; uninstalled where an older setup installed them.
+# tree-sitter-cli: nvim-treesitter needs the native CLI (neovim role), and
+# mise's node bin precedes ~/.local/bin on PATH, so an npm copy would shadow it.
+npm_global_packages_absent:
+  - tree-sitter-cli
+
 npm_global_packages:
   - eslint
   - prettier
@@ -8,7 +14,6 @@ npm_global_packages:
   - markdownlint-cli2
   - "@angular/cli"
   - "@nestjs/cli"
-  - tree-sitter-cli@0.25.10
   - typescript-language-server
   - vscode-langservers-extracted
   - dockerfile-language-server-nodejs
