@@ -5,40 +5,39 @@
     state: present
   when: ansible_facts.os_family == "Darwin"
 
-- name: Install neovim PPA prerequisites (Ubuntu)
-  become: true
-  ansible.builtin.apt:
-    name:
-      - software-properties-common
-    state: present
-    update_cache: yes
+# Ubuntu archives and the stable PPA lag upstream (26.04 ships 0.11), while the
+# plugin set tracks current nvim-treesitter, which needs 0.12+. Install the pinned
+# upstream release instead, matching what Homebrew gives macOS.
+- name: Create neovim versioned install directory (Ubuntu)
+  ansible.builtin.file:
+    path: "{{ neovim_dir }}"
+    state: directory
+    mode: "0755"
   when: ansible_facts.os_family == "Debian"
 
-# The PPA lags new Ubuntu releases; adding it before it publishes the release
-# makes every later apt update fail. Fall back to the distro neovim until then.
-- name: Check whether the neovim stable PPA supports this Ubuntu release
-  ansible.builtin.uri:
-    url: "https://ppa.launchpadcontent.net/neovim-ppa/stable/ubuntu/dists/{{ ansible_facts.distribution_release }}/Release"
-    method: HEAD
-    status_code: [200, 404]
-  register: neovim_ppa_release
+- name: Download neovim release tarball (Ubuntu)
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/neovim/neovim/releases/download/v{{ neovim_version
+      }}/{{ neovim_asset }}.tar.gz
+    dest: "{{ neovim_dir }}/nvim.tar.gz"
+    mode: "0644"
+    checksum: "sha256:{{ neovim_sha256[neovim_asset] }}"
   when: ansible_facts.os_family == "Debian"
 
-- name: Add neovim stable PPA (Ubuntu)
-  become: true
-  ansible.builtin.command: add-apt-repository -y ppa:neovim-ppa/stable
-  register: neovim_ppa
-  changed_when: "'already exists' not in neovim_ppa.stdout"
-  when:
-    - ansible_facts.os_family == "Debian"
-    - neovim_ppa_release.status == 200
+- name: Extract neovim (Ubuntu)
+  ansible.builtin.unarchive:
+    src: "{{ neovim_dir }}/nvim.tar.gz"
+    dest: "{{ neovim_dir }}"
+    remote_src: true
+    creates: "{{ neovim_dir }}/{{ neovim_asset }}/bin/nvim"
+  when: ansible_facts.os_family == "Debian"
 
-- name: Install neovim (Ubuntu)
-  become: true
-  ansible.builtin.apt:
-    name: neovim
-    state: present
-    update_cache: yes
+- name: Symlink neovim into PATH (Ubuntu)
+  ansible.builtin.file:
+    src: "{{ neovim_dir }}/{{ neovim_asset }}/bin/nvim"
+    dest: "{{ ansible_env.HOME }}/.local/bin/nvim"
+    state: link
   when: ansible_facts.os_family == "Debian"
 
 - name: Create js-debug versioned install directory
@@ -288,7 +287,9 @@
     mode: "0755"
 
 - name: Verify neovim installation
-  ansible.builtin.command: nvim --version
+  ansible.builtin.command: >-
+    {{ ansible_env.HOME ~ '/.local/bin/nvim' if ansible_facts.os_family == 'Debian' else 'nvim' }}
+    --version
   register: nvim_version
   changed_when: false
 
