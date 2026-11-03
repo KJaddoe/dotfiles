@@ -31,7 +31,8 @@ concern from config (symlink dotfiles, no root). Keeping them separate lets eith
 - **`_system/`** is the Ansible side: `main.yml` (role list), `roles/<tool>/`, `requirements.yml`,
   `hosts.ini`. `should_be_root` is true except under Homebrew (macOS). Roles provision software;
   they do **not** symlink plain configs (that's dotbot's job, see ADR 0001). The exception is
-  `ssh`, whose link carries dir-mode + backup logic dotbot can't express.
+  `ssh`, whose link carries mode + backup logic dotbot can't express (`~/.ssh` at `0700`, and
+  the in-repo `ssh/config` stripped of group/other write, which ssh otherwise rejects).
 - **`nvim/`**: `config/` is symlinked to `~/.config/nvim`, and plugins are managed by lazy.nvim.
   `config/lazy-lock.json` is **tracked**, so a fresh machine installs the same plugin commits this
   one runs rather than whatever each plugin's HEAD is that day. Treat it as a lockfile: commit it
@@ -327,7 +328,7 @@ mac/Linux-parallel, branching on `ansible_facts.os_family`:
   vendor apt repo, follow the keyring + deb822 recipe below.
 
 Config files a tool reads stay in dotbot, not the role (see ADR 0001); `ssh` is the only role
-that symlinks, because its link carries dir-mode + backup logic dotbot can't express.
+that symlinks, because its link carries mode + backup logic dotbot can't express.
 
 ### Vendor apt repository recipe
 
