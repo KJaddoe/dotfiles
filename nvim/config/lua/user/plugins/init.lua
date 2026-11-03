@@ -482,7 +482,6 @@ require("lazy").setup({
     "neovim/nvim-lspconfig",
     event = { "BufReadPre", "BufNewFile" },
     config = function()
-      local ms = require("vim.lsp.protocol").Methods
       local cmp_capabilities = require("cmp_nvim_lsp").default_capabilities()
       require("lsp_autocommands").setup()
 
@@ -769,11 +768,6 @@ require("lazy").setup({
           },
         },
       })
-
-      vim.lsp.handlers[ms.textDocument_hover] =
-        vim.lsp.with(vim.lsp.handlers.hover, float_config)
-      vim.lsp.handlers[ms.textDocument_signatureHelp] =
-        vim.lsp.with(vim.lsp.handlers.signature_help, float_config)
 
       vim.hl.priorities.semantic_tokens = 95
     end,
