@@ -1693,44 +1693,15 @@ require("lazy").setup({
     end,
   },
   {
-    -- textobjects and endwise register themselves into nvim-treesitter's config, so they are
-    -- dependencies rather than siblings: as siblings, `configs.setup` below could run before
-    -- either had loaded, silently dropping the textobject maps and the endwise rules.
+    -- On its `main` branch nvim-treesitter only installs parsers and queries: highlighting is
+    -- Neovim's, started per buffer below, and node selection is Neovim's built-in an/in. It
+    -- does not support lazy-loading.
     "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate",
-    dependencies = {
-      "nvim-treesitter/nvim-treesitter-textobjects",
-      "RRethy/nvim-treesitter-endwise",
-    },
-    main = "nvim-treesitter.configs",
-    opts = {
-      highlight = {
-        enable = true,
-      },
-      indent = {
-        enable = true,
-      },
-      endwise = {
-        enable = true,
-      },
-      autopairs = {
-        enable = true,
-      },
-      context_commentstring = {
-        enable = true,
-        enable_autocmd = false,
-      },
-      incremental_selection = {
-        enable = true,
-        keymaps = {
-          init_selection = "<C-space>", -- maps in normal mode to init the node/scope selection with ctrl+space
-          node_incremental = "<C-space>", -- increment to the upper named parent
-          node_decremental = "<bs>", -- decrement to the previous node
-          scope_incremental = "<noop>", -- increment to the upper scope (as defined in locals.scm)
-        },
-      },
-      auto_install = false,
-      ensure_installed = {
+    config = function()
+      require("nvim-treesitter").install({
         "angular",
         "bash",
         "c",
@@ -1746,7 +1717,6 @@ require("lazy").setup({
         "javascript",
         "jsdoc",
         "json",
-        "jsonc",
         "kotlin",
         "lua",
         "markdown",
@@ -1765,62 +1735,99 @@ require("lazy").setup({
         "vimdoc",
         "yaml",
         "zig",
-      },
-      textobjects = {
-        enable = true,
-        lookahead = true,
-        swap = {
-          enable = true,
-          swap_next = {
-            ["<leader>a"] = "@parameter.inner",
-          },
-          swap_previous = {
-            ["<leader>A"] = "@parameter.inner",
-          },
-        },
-        move = {
-          enable = true,
-          set_jumps = true,
-          goto_next_start = {
-            ["]f"] = "@function.outer",
-            ["]c"] = "@class.outer",
-            ["]a"] = "@parameter.outer",
-          },
-          goto_next_end = {
-            ["]F"] = "@function.outer",
-            ["]C"] = "@class.outer",
-            ["]A"] = "@parameter.outer",
-          },
-          goto_previous_start = {
-            ["[f"] = "@function.outer",
-            ["[c"] = "@class.outer",
-            ["[a"] = "@parameter.outer",
-          },
-          goto_previous_end = {
-            ["[F"] = "@function.outer",
-            ["[C"] = "@class.outer",
-            ["[A"] = "@parameter.outer",
-          },
-        },
-        select = {
-          enable = true,
-          keymaps = {
-            ["af"] = "@function.outer",
-            ["if"] = "@function.inner",
+      })
 
-            ["ac"] = "@conditional.outer",
-            ["ic"] = "@conditional.inner",
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup(
+          "user_treesitter",
+          { clear = true }
+        ),
+        callback = function(args)
+          local lang = vim.treesitter.language.get_lang(args.match)
+          if not lang or not pcall(vim.treesitter.start, args.buf, lang) then
+            return
+          end
+          vim.bo[args.buf].indentexpr =
+            "v:lua.require'nvim-treesitter'.indentexpr()"
+        end,
+      })
 
-            ["aa"] = "@parameter.outer",
-            ["ia"] = "@parameter.inner",
-
-            ["av"] = "@variable.outer",
-            ["iv"] = "@variable.inner",
-          },
-        },
-      },
-    },
+      -- the old incremental_selection keys, on top of the built-in an/in
+      vim.keymap.set(
+        "n",
+        "<C-space>",
+        "van",
+        { desc = "Select treesitter node" }
+      )
+      vim.keymap.set(
+        "x",
+        "<C-space>",
+        "an",
+        { desc = "Expand selection to parent node" }
+      )
+      vim.keymap.set(
+        "x",
+        "<bs>",
+        "in",
+        { desc = "Shrink selection to child node" }
+      )
+    end,
   },
+  {
+    "nvim-treesitter/nvim-treesitter-textobjects",
+    branch = "main",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    config = function()
+      require("nvim-treesitter-textobjects").setup({
+        select = { lookahead = true },
+        move = { set_jumps = true },
+      })
+
+      local select = require("nvim-treesitter-textobjects.select")
+      for keys, capture in pairs({
+        af = "@function.outer",
+        ["if"] = "@function.inner",
+        ac = "@conditional.outer",
+        ic = "@conditional.inner",
+        aa = "@parameter.outer",
+        ia = "@parameter.inner",
+        av = "@variable.outer",
+        iv = "@variable.inner",
+      }) do
+        vim.keymap.set({ "x", "o" }, keys, function()
+          select.select_textobject(capture, "textobjects")
+        end, { desc = "Select " .. capture })
+      end
+
+      local move = require("nvim-treesitter-textobjects.move")
+      local captures =
+        { f = "@function.outer", c = "@class.outer", a = "@parameter.outer" }
+      for key, capture in pairs(captures) do
+        local upper = key:upper()
+        local jumps = {
+          ["]" .. key] = move.goto_next_start,
+          ["]" .. upper] = move.goto_next_end,
+          ["[" .. key] = move.goto_previous_start,
+          ["[" .. upper] = move.goto_previous_end,
+        }
+        for keys, fn in pairs(jumps) do
+          vim.keymap.set({ "n", "x", "o" }, keys, function()
+            fn(capture, "textobjects")
+          end, { desc = "Jump to " .. capture })
+        end
+      end
+
+      local swap = require("nvim-treesitter-textobjects.swap")
+      vim.keymap.set("n", "<leader>a", function()
+        swap.swap_next("@parameter.inner")
+      end, { desc = "Swap parameter with next" })
+      vim.keymap.set("n", "<leader>A", function()
+        swap.swap_previous("@parameter.inner")
+      end, { desc = "Swap parameter with previous" })
+    end,
+  },
+  -- attaches itself per buffer on FileType; needs no nvim-treesitter config
+  { "RRethy/nvim-treesitter-endwise" },
   {
     "nvim-treesitter/nvim-treesitter-context",
     main = "treesitter-context",
