@@ -78,4 +78,10 @@ fi
 ANSIBLE_DIR="$(pwd -P)/_system"
 echo "Running Ansible..."
 ansible-galaxy install -r "$ANSIBLE_DIR/requirements.yml" --force
+
+# Ubuntu 25.10+ defaults sudo to sudo-rs, which rewrites the password prompt
+# Ansible waits for, so every become task times out. Use classic sudo instead.
+if [ -x /usr/bin/sudo.ws ]; then
+    export ANSIBLE_BECOME_EXE=/usr/bin/sudo.ws
+fi
 ansible-playbook "$ANSIBLE_DIR/main.yml" -K
