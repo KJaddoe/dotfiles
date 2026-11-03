@@ -20,18 +20,22 @@ setup_brew_env() {
     fi
 }
 
+KUBERNETES_MINOR="${KUBERNETES_MINOR:-v1.34}"
+
 install_kubernetes_ubuntu() {
     echo "Installing Kubernetes (kubectl) on Ubuntu..."
 
     sudo apt update
-    sudo apt install -y apt-transport-https ca-certificates curl
+    sudo apt install -y apt-transport-https ca-certificates curl gpg
 
-    curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo apt-key add -
-    sudo apt-add-repository "deb https://apt.kubernetes.io/ kubernetes-xenial main"
+    # apt.kubernetes.io and apt-key are gone; use pkgs.k8s.io with a keyring
+    sudo mkdir -p -m 755 /etc/apt/keyrings
+    curl -fsSL "https://pkgs.k8s.io/core:/stable:/${KUBERNETES_MINOR}/deb/Release.key" |
+        sudo gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/${KUBERNETES_MINOR}/deb/ /" |
+        sudo tee /etc/apt/sources.list.d/kubernetes.list >/dev/null
     sudo apt update
-    sudo apt install -y kubectl kubelet
-
-    sudo apt-mark hold kubectl kubelet
+    sudo apt install -y kubectl
 }
 
 install_kubernetes_macos() {
@@ -43,9 +47,14 @@ install_minikube() {
     echo "Installing Minikube..."
 
     if [ "$OS" = "Linux" ]; then
-        curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
-        sudo mv minikube-linux-amd64 /usr/local/bin/minikube
-        sudo chmod +x /usr/local/bin/minikube
+        if command -v minikube >/dev/null 2>&1; then
+            echo "minikube already installed"
+            return
+        fi
+        tmp="$(mktemp)"
+        curl -fLo "$tmp" https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+        sudo install -m 0755 "$tmp" /usr/local/bin/minikube
+        rm -f "$tmp"
     elif [ "$OS" = "Darwin" ]; then
         brew install minikube
     fi
@@ -57,8 +66,7 @@ setup_kubernetes_completions() {
     mkdir -p "$HOME/.kubernetes/completions"
 
     if command -v kubectl >/dev/null 2>&1; then
-        curl -sL https://raw.githubusercontent.com/kubernetes/kubernetes/master/cluster/kubectl.sh \
-            -o "$HOME/.kubernetes/completions/_kubectl"
+        kubectl completion zsh >"$HOME/.kubernetes/completions/_kubectl"
     fi
 }
 
@@ -66,7 +74,7 @@ verify_installation() {
     echo "Verifying Kubernetes installation..."
 
     if command -v kubectl >/dev/null 2>&1; then
-        echo "kubectl is installed: $(kubectl version --client --short)"
+        echo "kubectl is installed: $(kubectl version --client)"
     else
         echo "kubectl installation failed!"
         exit 1
