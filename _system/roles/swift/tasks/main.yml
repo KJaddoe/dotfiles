@@ -33,6 +33,9 @@
     set -e
     . "{{ ansible_env.HOME }}/.local/share/swiftly/env.sh"
     swift --version
+  args:
+    # swiftly's env.sh uses bash-only ${PATH//...} substitutions
+    executable: /bin/bash
   register: swift_version_ubuntu
   changed_when: false
   when: ansible_facts.os_family == "Debian"
