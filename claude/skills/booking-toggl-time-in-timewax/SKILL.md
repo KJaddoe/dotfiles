@@ -43,8 +43,8 @@ for billing, so history shows how hours were billed, not where they were booked.
 
 ## Booking a day
 
-1. Toggl entries for the local day. Skip running entries. Round each duration UP to the next 15
-   minutes; exact quarters stay as they are.
+1. Toggl entries for the local day; no date given means today. Skip running entries. Round each
+   duration UP to the next 15 minutes; exact quarters stay as they are.
 2. Map each entry's Toggl project to its Timewax line. Unclear? Gather evidence, then ask.
 3. Open the week in Timewax. An approved week cannot take new lines: report it, do not force it.
    Compare with lines already booked that day so nothing is booked twice.
