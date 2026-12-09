@@ -278,7 +278,7 @@ for these rules as FYI reference only; the binding text is HERE.
   style encapsulation already scopes these; projected `<ng-template>` content keeps the declaring
   component's encapsulation, so element selectors under `:host` still reach it.)
 
-Per-project rules (e.g. "run the app from Rider, not `dotnet run`"; framework/styling conventions) belong
+Per-project rules (e.g. "serve the client with the `nl` configuration"; framework/styling conventions) belong
 in a `CLAUDE.md` at that project's root, not in this global file.
 
 ## Memory Management
