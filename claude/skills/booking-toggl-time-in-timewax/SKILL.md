@@ -59,6 +59,10 @@ for billing, so history shows how hours were billed, not where they were booked.
 
 - Open a week by clicking its row's "Open" cell in the week list; selecting the row another way
   leaves the lines grid empty.
+- The week list holds one year. For an earlier year, go back to the list ("Terug naar lijst") and
+  set the hidden years combobox (`reference: 'years'`) with `setValue(<year>)`; the "<" button
+  stops at week 1. The list renders rows lazily, so call `ensureVisible(record)` before looking for
+  a row's "Open" cell.
 - The lines grid is split into a locked and a normal view, so a cell's position in its row is not
   its column index. Find a day cell by its column (`td.x-grid-cell-<column.id>`) and check the
   dialog's Datum before filling anything.
