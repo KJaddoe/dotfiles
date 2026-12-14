@@ -41,7 +41,7 @@ There are a few special files in the hierarchy:
 
 - **bin/**: Anything in `bin/` will get added to your `$PATH` and be made
   available everywhere. Currently `dot_update` (see [Updating](#updating)), `myip`,
-  `new-project`, and `tmux-workspace` (see [Tmux](#tmux)).
+  `new-project`, `open-project` and `tmux-workspace` (see [Tmux](#tmux)).
 - **topic/\*.zsh**: Any files ending in `.zsh` get loaded into your
   environment.
 - **topic/path.zsh**: Any file named `path.zsh` is loaded first and is
@@ -134,6 +134,8 @@ request), run `script/test-hooks`; see `docs/architecture.md` for the per-suite 
 The `tmux` Ansible role installs tmux (apt on Ubuntu, Homebrew on macOS) and clones [TPM](https://github.com/tmux-plugins/tpm) to `~/.tmux/plugins/tpm`. To install the plugins themselves, press `prefix + I` once in tmux. The prefix is `ctrl + b`.
 
 Copy mode (`prefix + [`) uses vim keys: `v` starts a selection, `V` selects lines, `ctrl + v` toggles a block selection and `y` yanks to the system clipboard. `prefix + v` opens the current pane's whole scrollback read-only in nvim, in a popup; `:q` closes it.
+
+`prefix + P` runs `open-project` in a popup: fzf over every git repo up to four levels below `$PROJECTS`, plus each top-level folder there that holds no repo, with the recent commits as preview. Picking one opens it with `tmux-workspace`, below. Every project gets a new window and so a fresh claude; clear the context yourself when you switch tasks inside one window.
 
 `tmux-workspace <dir> [prompt...]` opens a window named after `<dir>` (or `-n name`) with `claude` on the left, given the prompt if any, and a shell on the right, both in `<dir>`. A new tmux session turns its first window into `Dotfiles`, the same layout in `~/dotfiles`, unless a window named `Dotfiles` already exists anywhere on the server, so only the first terminal of the day gets it, and the next new terminal does after you kill that window.
 

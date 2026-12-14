@@ -208,14 +208,14 @@ sources before it re-invokes `script/install`.
 
 Exported from `zsh/zshrc`. Override any of them in `~/.localrc`, which is sourced after.
 
-| Variable               | Purpose                                                 | Required | Default      |
-|------------------------|---------------------------------------------------------|----------|--------------|
-| `DOTFILES`             | Repo location; must match the real clone path           | Yes      | `~/dotfiles` |
-| `PROJECTS`             | Project folder; `c [tab]` jumps into it                 | No       | `~/projects` |
-| `EDITOR`               | Terminal editor                                         | No       | `nvim`       |
-| `VEDITOR`              | Visual/GUI editor                                       | No       | `code`       |
-| `ZSH_TMUX_AUTOSTART`   | Start tmux on shell launch                              | No       | `true`       |
-| `ZSH_TMUX_AUTOCONNECT` | Attach to an existing tmux session instead of a new one | No       | `false`      |
+| Variable               | Purpose                                                              | Required | Default      |
+|------------------------|----------------------------------------------------------------------|----------|--------------|
+| `DOTFILES`             | Repo location; must match the real clone path                        | Yes      | `~/dotfiles` |
+| `PROJECTS`             | Project folder; `c [tab]` jumps into it, and `open-project` lists it | No       | `~/projects` |
+| `EDITOR`               | Terminal editor                                                      | No       | `nvim`       |
+| `VEDITOR`              | Visual/GUI editor                                                    | No       | `code`       |
+| `ZSH_TMUX_AUTOSTART`   | Start tmux on shell launch                                           | No       | `true`       |
+| `ZSH_TMUX_AUTOCONNECT` | Attach to an existing tmux session instead of a new one              | No       | `false`      |
 
 **Where the values come from:** all are local preferences with safe defaults, no credentials.
 `DOTFILES` is the exception worth care: the clone path is also hardcoded in the autoupdate crontab

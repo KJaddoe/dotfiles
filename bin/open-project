@@ -1,0 +1,100 @@
+#!/bin/bash
+#
+# open-project
+#
+# Pick a project under $PROJECTS (default ~/projects) in fzf and open it with tmux-workspace:
+# claude on the left, a shell on the right. Projects are git repos up to four levels down, plus
+# any top-level folder that holds no repo, so non-git work folders are listed too.
+set -euo pipefail
+
+# Print the usage message to stdout.
+usage() {
+    cat <<'EOF'
+usage: open-project [-h|--help]
+
+Pick a project under $PROJECTS (default ~/projects) and open it in a new tmux
+window with claude on the left and a shell on the right.
+
+  -h, --help   show this message
+
+Listed: every git repo up to four levels down, and every top-level folder that
+holds no repo.
+EOF
+}
+
+#######################################
+# Print an error to stderr and exit 1.
+# Arguments:
+#   The message.
+#######################################
+die() {
+    echo "open-project: $1" >&2
+    exit 1
+}
+
+#######################################
+# Print each project under a root as "<relative path><TAB><absolute path>", sorted.
+# Arguments:
+#   The root to search.
+#######################################
+list_projects() {
+    local root="$1" repos dir repo has_repo
+    repos=$(find "$root" -mindepth 2 -maxdepth 4 -name .git -exec dirname {} \; || true)
+    {
+        [ -z "$repos" ] || printf '%s\n' "$repos"
+        for dir in "$root"/*/; do
+            dir=${dir%/}
+            [ -d "$dir" ] || continue
+            has_repo=false
+            while IFS= read -r repo; do
+                case "$repo" in
+                "$dir" | "$dir"/*)
+                    has_repo=true
+                    break
+                    ;;
+                esac
+            done <<<"$repos"
+            $has_repo || printf '%s\n' "$dir"
+        done
+    } | sort | while IFS= read -r dir; do
+        printf '%s\t%s\n' "${dir#"$root"/}" "$dir"
+    done
+}
+
+case "${1:-}" in
+"") ;;
+-h | --help)
+    usage
+    exit 0
+    ;;
+*)
+    echo "open-project: unknown option '$1'" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+
+command -v fzf >/dev/null || die "fzf is not installed"
+[ -n "${TMUX:-}" ] || die "not inside a tmux session"
+
+root="${PROJECTS:-$HOME/projects}"
+[ -d "$root" ] || die "project root $root does not exist; set PROJECTS"
+root=$(cd "$root" && pwd)
+
+projects=$(list_projects "$root")
+if [ -z "$projects" ]; then
+    echo "No projects found under $root."
+    exit 0
+fi
+
+status=0
+selection=$(printf '%s\n' "$projects" | fzf --delimiter='\t' --with-nth=1 \
+    --prompt='project> ' --preview='git -C {2} log --oneline --color=always -15 2>/dev/null || ls {2}' \
+    --preview-window=right,60%) || status=$?
+case $status in
+0) ;;
+1 | 130) exit 0 ;;
+*) exit "$status" ;;
+esac
+
+"$(dirname "$0")/tmux-workspace" "${selection#*$'\t'}"
