@@ -73,12 +73,14 @@ bootstrapped machine before anything is installed.
 |------------|------------------------------------------------------------------------------|
 | Test hooks | `unittest-parallel -t claude/hooks/tests -s claude/hooks/tests --level test` |
 | Test git   | `unittest-parallel -t git/tests -s git/tests --level test`                   |
+| Test tmux  | `python3 tmux/tests/test_pr_review.py`                                       |
 | Test nvim  | `python3 nvim/tests/test_lint.py`                                            |
 | Test sql   | `python3 nvim/tests/test_sql.py`                                             |
-| Format     | `black claude/hooks/ git/tests/ nvim/tests/`                                 |
-| Lint       | `pylint claude/hooks/ git/tests/ nvim/tests/`                                |
+| Format     | `black claude/hooks/ git/tests/ nvim/tests/ tmux/tests/`                     |
+| Lint       | `pylint claude/hooks/ git/tests/ nvim/tests/ tmux/tests/`                    |
 
-`script/test-hooks` runs the hook suites (`claude/hooks/tests/` and `git/tests/`) standalone.
+`script/test-hooks` runs the hook suites (`claude/hooks/tests/`, `git/tests/` and `tmux/tests/`)
+standalone.
 `script/test` calls it first, before its (destructive) bootstrap steps, and
 `.github/workflows/hook-tests.yml` calls it on every push and pull request, on both Ubuntu and
 macOS.
@@ -98,6 +100,10 @@ config rather than `~/.config/nvim`, so they cover this repo whether or not dotb
 and out of the unrelated `issues/` content templates it now sits beside. The suite neutralises
 `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` and works in throwaway repos, so unlike `script/test` it
 cannot touch your real git config.
+
+`tmux/tests/` covers `bin/pr-review`. It puts logging stubs for `gh`, `fzf` and `tmux` first on
+`PATH` and uses real git in throwaway repos, so it needs no network, no GitHub login and no tmux
+server, and never creates a window in your session.
 
 `pyproject.toml` at the repo root holds the shared `black` / `pylint` settings (line length 100)
 so formatting is reproducible across machines. The tests themselves import nothing but stdlib

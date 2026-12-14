@@ -40,8 +40,8 @@ included into your shell.
 There are a few special files in the hierarchy:
 
 - **bin/**: Anything in `bin/` will get added to your `$PATH` and be made
-  available everywhere. Currently `dot_update` (see [Updating](#updating)), `myip`, and
-  `new-project`.
+  available everywhere. Currently `dot_update` (see [Updating](#updating)), `myip`,
+  `new-project`, and `pr-review` (see [Tmux](#tmux)).
 - **topic/\*.zsh**: Any files ending in `.zsh` get loaded into your
   environment.
 - **topic/path.zsh**: Any file named `path.zsh` is loaded first and is
@@ -134,6 +134,8 @@ request), run `script/test-hooks`; see `docs/architecture.md` for the per-suite 
 The `tmux` Ansible role installs tmux (apt on Ubuntu, Homebrew on macOS) and clones [TPM](https://github.com/tmux-plugins/tpm) to `~/.tmux/plugins/tpm`. To install the plugins themselves, press `prefix + I` once in tmux. The prefix is `ctrl + b`.
 
 Copy mode (`prefix + [`) uses vim keys: `v` starts a selection, `V` selects lines, `ctrl + v` toggles a block selection and `y` yanks to the system clipboard. `prefix + v` opens the current pane's whole scrollback read-only in nvim, in a popup; `:q` closes it.
+
+`prefix + P` runs `pr-review` in a popup: it lists the open pull requests awaiting your review (`gh search prs --review-requested=@me`, so team requests included) in fzf with `gh pr view` as preview. Picking one finds its clone up to three levels below `$PROJECTS` by matching the `origin` remote, runs `gh pr checkout` there, and opens a window named `<clone>#<number>` with `claude` asked to review the PR on the left and a shell on the right. It refuses, and opens nothing, when the clone has uncommitted changes to tracked files or no clone exists; clone the repo first. The popup stays open on an error so you can read it.
 
 ## Shell
 
