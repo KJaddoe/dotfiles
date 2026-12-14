@@ -25,6 +25,11 @@ if [ "$1" = search ]; then
     cat "$STUB_LOG/prs"
 elif [ "$1 $2" = "pr checkout" ]; then
     exit "${GH_CHECKOUT_STATUS:-0}"
+elif [ "$1 $2" = "pr view" ]; then
+    cat "$STUB_LOG/oid"
+elif [ "$1 $2" = "pr diff" ]; then
+    cat "$STUB_LOG/files" 2>/dev/null
+    exit "${GH_DIFF_STATUS:-0}"
 fi
 """,
     "fzf": """#!/bin/bash
@@ -107,7 +112,27 @@ class PrReviewTestCase(unittest.TestCase):
         (repo / "file.txt").write_text("x\n", encoding="utf-8")
         git("add", "file.txt", cwd=repo)
         git("commit", "-q", "-m", "initial", cwd=repo)
+        self.set_head(repo)
         return repo
+
+    def set_head(self, repo):
+        """Make the stubbed `gh pr view` report repo's current HEAD as the PR head."""
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repo,
+            env=ENV,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        (self.log / "oid").write_text(head, encoding="utf-8")
+
+    def commit_symlink(self, repo, link, target):
+        """Commit a symlink named link pointing at target in repo."""
+        (repo / link).symlink_to(target)
+        git("add", link, cwd=repo)
+        git("commit", "-q", "-m", "link", cwd=repo)
+        self.set_head(repo)
 
     def run_script(self, *args, **env):
         """Run pr-review with the default environment plus overrides; unset a key with None."""
@@ -260,6 +285,80 @@ class RejectionTest(PrReviewTestCase):
         result = self.run_script("--bogus")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(self.calls("gh"), [])
+
+    def test_pr_changing_claude_config_is_refused(self):
+        """A PR touching any file claude loads on start is never checked out or opened."""
+        self.make_clone("Client/Repo")
+        for path in (
+            ".claude",
+            "app/.claude",
+            ".claude/settings.json",
+            ".claude/hooks/x.sh",
+            "app/.claude/settings.local.json",
+            ".mcp.json",
+            "CLAUDE.md",
+            "src/CLAUDE.md",
+            "CLAUDE.local.md",
+            "claude.md",
+            ".Claude/settings.json",
+        ):
+            with self.subTest(path=path):
+                (self.log / "files").write_text(f"src/app.ts\n{path}\n", encoding="utf-8")
+                result = self.run_script()
+                self.assert_refused(result, "changes Claude config")
+                self.assertIn(path, result.stderr)
+
+    def test_lookalike_names_are_not_refused(self):
+        """Files that merely contain the words still go through."""
+        self.make_clone("Client/Repo")
+        (self.log / "files").write_text(
+            "docs/claude-notes.md\nmy.claude/x\nCLAUDE.md.bak\nmcp.json\n", encoding="utf-8"
+        )
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_failed_diff_lookup_is_refused(self):
+        """When the changed files cannot be listed, nothing is checked out."""
+        self.make_clone("Client/Repo")
+        result = self.run_script(GH_DIFF_STATUS="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.checkouts(), [])
+        self.assertEqual(self.calls("tmux"), [])
+
+    def assert_checked_out_not_opened(self, result, message):
+        """Assert exit 1 with the message after the checkout ran, and that no window opened."""
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(message, result.stderr)
+        self.assertEqual(len(self.checkouts()), 1)
+        self.assertEqual(self.calls("tmux"), [])
+
+    def test_head_moved_during_check_opens_nothing(self):
+        """A push between the check and the checkout leaves a HEAD that was never checked."""
+        self.make_clone("Client/Repo")
+        (self.log / "oid").write_text("0" * 40 + "\n", encoding="utf-8")
+        self.assert_checked_out_not_opened(self.run_script(), "moved while it was being checked")
+
+    def test_tracked_config_symlink_opens_nothing(self):
+        """A committed symlink named like Claude config can redirect it to PR-controlled files."""
+        for link in (".claude", "CLAUDE.md", ".mcp.json", "sub/.Claude"):
+            with self.subTest(link=link):
+                self.setUp()
+                repo = self.make_clone("Client/Repo")
+                (repo / "tools").mkdir()
+                (repo / "tools" / "x").write_text("x\n", encoding="utf-8")
+                (repo / link).parent.mkdir(parents=True, exist_ok=True)
+                target = "../tools" if "/" in link else "tools"
+                self.commit_symlink(repo, link, target)
+                result = self.run_script()
+                self.assert_checked_out_not_opened(result, "links Claude config through a symlink")
+                self.assertIn(link, result.stderr)
+
+    def test_unrelated_symlink_is_fine(self):
+        """A symlink with an ordinary name does not block the review."""
+        repo = self.make_clone("Client/Repo")
+        self.commit_symlink(repo, "docs-link", "file.txt")
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_shell_in_url_and_title_is_not_executed(self):
         """Shell syntax in a PR's URL or title is passed as text, never run."""

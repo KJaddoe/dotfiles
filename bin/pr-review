@@ -18,7 +18,9 @@ a tmux window with claude reviewing it on the left and a shell on the right.
   -h, --help   show this message
 
 Clones are searched up to three levels below $PROJECTS (default ~/projects).
-The checkout is refused while the clone has uncommitted changes to tracked files.
+The checkout is refused while the clone has uncommitted changes to tracked files,
+and for a PR that changes Claude config (.claude/, .mcp.json, CLAUDE.md or
+CLAUDE.local.md), since claude would load it on start; review that one by hand.
 EOF
 }
 
@@ -67,6 +69,17 @@ find_clone() {
             return
         fi
     done < <(find "$root" -maxdepth 3 -type d -iname "${repo#*/}" -print0)
+}
+
+#######################################
+# Filter paths down to the ones claude loads as config on start.
+# Inputs:
+#   Repository-relative paths, one per line.
+# Outputs:
+#   The matching paths; nothing when none match.
+#######################################
+agent_config_paths() {
+    grep -iE '(^|/)(\.claude(/|$)|\.mcp\.json$|claude(\.local)?\.md$)' || true
 }
 
 case "${1:-}" in
@@ -118,7 +131,24 @@ if [ -n "$(git -C "$clone" status --porcelain --untracked-files=no)" ]; then
     die "$clone has uncommitted changes; commit or stash them first"
 fi
 
+# The head is read before the file list, so a push in between makes HEAD differ after checkout.
+head=$(gh pr view "$number" -R "$repo" --json headRefOid --jq .headRefOid)
+agent_config=$(gh pr diff "$number" -R "$repo" --name-only | agent_config_paths)
+if [ -n "$agent_config" ]; then
+    die "$repo#$number changes Claude config, which claude would load on start; review it by hand:
+$agent_config"
+fi
+
 (cd "$clone" && gh pr checkout "$number" -R "$repo")
+
+if [ "$(git -C "$clone" rev-parse HEAD)" != "$head" ]; then
+    die "$repo#$number moved while it was being checked; checked out but not opened, run pr-review again"
+fi
+linked=$(git -C "$clone" ls-files -s | awk -F '\t' '$1 ~ /^120000 / { print $2 }' | agent_config_paths)
+if [ -n "$linked" ]; then
+    die "$clone links Claude config through a symlink; checked out but not opened, review it by hand:
+$linked"
+fi
 
 left=$(tmux new-window -P -F '#{pane_id}' -n "$(basename "$clone")#$number" -c "$clone")
 tmux split-window -h -d -t "$left" -c "$clone"
