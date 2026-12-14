@@ -150,6 +150,4 @@ if [ -n "$linked" ]; then
 $linked"
 fi
 
-left=$(tmux new-window -P -F '#{pane_id}' -n "$(basename "$clone")#$number" -c "$clone")
-tmux split-window -h -d -t "$left" -c "$clone"
-tmux send-keys -t "$left" "claude $(printf '%q' "Review pull request $url")" Enter
+"$(dirname "$0")/tmux-workspace" -n "$(basename "$clone")#$number" "$clone" "Review pull request $url"

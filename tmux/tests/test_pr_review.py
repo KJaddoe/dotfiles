@@ -7,11 +7,11 @@ system config neutralised.
 """
 
 import os
-import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
+
+from stubs import TMUX, claude_argv, run, sandbox, tmux_calls
 
 SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "pr-review"
 
@@ -37,12 +37,7 @@ printf '%s\\n' "$*" >>"$STUB_LOG/fzf"
 [ -n "${FZF_PICK:-}" ] || exit 130
 sed -n "${FZF_PICK}p"
 """,
-    "tmux": """#!/bin/bash
-for arg in "$@"; do printf '%s\\0' "$arg"; done >>"$STUB_LOG/tmux"
-printf '\\n' >>"$STUB_LOG/tmux"
-[ "$1" = new-window ] && echo '%9'
-exit 0
-""",
+    "tmux": TMUX,
 }
 
 ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
@@ -53,35 +48,12 @@ def git(*args, cwd):
     subprocess.run(["git", *args], cwd=cwd, env=ENV, capture_output=True, check=True)
 
 
-def claude_argv(command, cwd):
-    """Run a typed `claude ...` command line with claude stubbed out.
-
-    :return: the argument count followed by each argument claude would receive
-    """
-    return subprocess.run(
-        ["bash", "-c", f'claude() {{ printf "%s\\n" "$#" "$@"; }}; {command}'],
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-
-
 class PrReviewTestCase(unittest.TestCase):
     """Base case providing stubs, a clone root and a default environment."""
 
     def setUp(self):
         """Create the stub bin dir, the log dir and an empty clone root."""
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.log = self.tmp / "log"
-        self.log.mkdir()
-        stubs = self.tmp / "stubs"
-        stubs.mkdir()
-        for name, body in STUBS.items():
-            stub = stubs / name
-            stub.write_text(body, encoding="utf-8")
-            stub.chmod(0o755)
+        self.tmp, self.log, stubs = sandbox(self, STUBS)
         self.root = self.tmp / "Projects"
         self.root.mkdir()
         self.set_prs(PR_LINE)
@@ -136,21 +108,14 @@ class PrReviewTestCase(unittest.TestCase):
 
     def run_script(self, *args, **env):
         """Run pr-review with the default environment plus overrides; unset a key with None."""
-        merged = {**self.env, **env}
-        merged = {key: value for key, value in merged.items() if value is not None}
-        return subprocess.run(
-            [str(SCRIPT), *args], env=merged, capture_output=True, text=True, check=False
-        )
+        return run(SCRIPT, *args, env=self.env, **env)
 
     def calls(self, stub):
         """Return the logged calls of a stub, or an empty list when it never ran."""
-        path = self.log / stub
-        if not path.exists():
-            return []
-        text = path.read_text(encoding="utf-8")
         if stub == "tmux":
-            return [line.split("\0")[:-1] for line in text.splitlines()]
-        return text.splitlines()
+            return tmux_calls(self.log)
+        path = self.log / stub
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
     def checkouts(self):
         """Return the logged `gh pr checkout` calls."""

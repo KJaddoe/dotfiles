@@ -73,7 +73,7 @@ bootstrapped machine before anything is installed.
 |------------|------------------------------------------------------------------------------|
 | Test hooks | `unittest-parallel -t claude/hooks/tests -s claude/hooks/tests --level test` |
 | Test git   | `unittest-parallel -t git/tests -s git/tests --level test`                   |
-| Test tmux  | `python3 tmux/tests/test_pr_review.py`                                       |
+| Test tmux  | `python3 -m unittest discover -s tmux/tests`                                 |
 | Test zsh   | `python3 zsh/tests/test_history_prune.py`                                    |
 | Test nvim  | `python3 nvim/tests/test_lint.py`                                            |
 | Test sql   | `python3 nvim/tests/test_sql.py`                                             |
@@ -102,9 +102,10 @@ and out of the unrelated `issues/` content templates it now sits beside. The sui
 `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` and works in throwaway repos, so unlike `script/test` it
 cannot touch your real git config.
 
-`tmux/tests/` covers `bin/pr-review`. It puts logging stubs for `gh`, `fzf` and `tmux` first on
-`PATH` and uses real git in throwaway repos, so it needs no network, no GitHub login and no tmux
-server, and never creates a window in your session.
+`tmux/tests/` covers `bin/pr-review` and `bin/tmux-workspace`, sharing their fakes through
+`tmux/tests/stubs.py`. It puts logging stubs for `gh`, `fzf` and `tmux` first on `PATH` and uses
+real git in throwaway repos, so it needs no network, no GitHub login and no tmux server, and never
+creates a window in your session.
 
 `zsh/tests/` covers `bin/zsh-history-prune` against throwaway history files with a real zsh, and
 skips when zsh is not installed. The prune depends on `HIST_FCNTL_LOCK` in `zsh/config.zsh`:

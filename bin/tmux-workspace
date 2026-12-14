@@ -1,0 +1,93 @@
+#!/bin/bash
+#
+# tmux-workspace
+#
+# Open a tmux window for one task: claude on the left, a shell on the right, both in the given
+# directory. With -t the window holding that pane is reused instead of creating a new one; any
+# arguments after the directory become claude's opening prompt.
+set -euo pipefail
+
+# Print the usage message to stdout.
+usage() {
+    cat <<'EOF'
+usage: tmux-workspace [-n name] [-t pane] [-h|--help] dir [prompt...]
+
+Open a tmux window with claude on the left and a shell on the right, both in <dir>.
+
+  -n name     window name (default: the basename of <dir>)
+  -t pane     reuse the window holding <pane>, restarting that pane's shell in <dir>,
+              instead of opening a new window
+  -h, --help  show this message
+
+Any words after <dir> are passed to claude as its opening prompt.
+EOF
+}
+
+#######################################
+# Print an error to stderr and exit 1.
+# Arguments:
+#   The message.
+#######################################
+die() {
+    echo "tmux-workspace: $1" >&2
+    exit 1
+}
+
+name=""
+target=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+    -n)
+        [ $# -ge 2 ] || die "-n needs a name"
+        name=$2
+        shift
+        ;;
+    -t)
+        [ $# -ge 2 ] || die "-t needs a pane"
+        target=$2
+        shift
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    --)
+        shift
+        break
+        ;;
+    -*)
+        echo "tmux-workspace: unknown option '$1'" >&2
+        usage >&2
+        exit 2
+        ;;
+    *) break ;;
+    esac
+    shift
+done
+
+[ $# -ge 1 ] || {
+    usage >&2
+    exit 2
+}
+dir=$1
+shift
+[ -d "$dir" ] || die "$dir is not a directory"
+dir=$(cd "$dir" && pwd)
+[ -n "$name" ] || name=$(basename "$dir")
+command -v tmux >/dev/null || die "tmux is not installed"
+[ -n "${TMUX:-}" ] || [ -n "$target" ] || die "not inside a tmux session"
+
+if [ -n "$target" ]; then
+    left=$target
+    tmux rename-window -t "$left" "$name"
+    tmux respawn-pane -k -t "$left" -c "$dir"
+else
+    left=$(tmux new-window -P -F '#{pane_id}' -n "$name" -c "$dir")
+fi
+tmux split-window -h -d -t "$left" -c "$dir"
+
+command="claude"
+if [ $# -gt 0 ]; then
+    command+=" $(printf '%q' "$*")"
+fi
+tmux send-keys -t "$left" "$command" Enter
