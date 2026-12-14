@@ -1,0 +1,81 @@
+#!/bin/zsh
+#
+# zsh-history-prune
+#
+# Drop entries older than a number of days (default 90) from an EXTENDED_HISTORY file, under the
+# same fcntl lock zsh takes when HIST_FCNTL_LOCK is set. The file is rewritten in place, so its
+# inode survives; lines before the first timestamped entry are kept, since their age is unknown.
+
+emulate -L zsh
+zmodload zsh/system zsh/datetime || exit 1
+
+# Print the usage message to stdout.
+usage() {
+    print -r -- 'usage: zsh-history-prune [-d days] [-h|--help] [file]
+
+Drop history entries older than <days> (default 90) from <file>
+(default $HISTFILE, else ~/.zsh_history).
+
+  -d days     keep entries from the last <days> days
+  -h, --help  show this message
+
+Exit status: 0 pruned or nothing to prune, 1 the file is locked or unreadable,
+2 bad usage.'
+}
+
+days=90
+while (( $# )); do
+    case $1 in
+    -d)
+        [[ $2 == <1-> ]] || { print -u2 -r -- "zsh-history-prune: -d needs a whole number of days"; exit 2 }
+        days=$2
+        shift
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    --)
+        shift
+        break
+        ;;
+    -*)
+        print -u2 -r -- "zsh-history-prune: unknown option '$1'"
+        usage >&2
+        exit 2
+        ;;
+    *) break ;;
+    esac
+    shift
+done
+(( $# <= 1 )) || { usage >&2; exit 2 }
+
+file=${1:-${HISTFILE:-$HOME/.zsh_history}}
+[[ -f $file ]] || exit 0
+
+if ! zsystem flock -t 1 "$file"; then
+    print -u2 -r -- "zsh-history-prune: $file is locked or unreadable; skipped"
+    exit 1
+fi
+
+cutoff=$(( EPOCHSECONDS - days * 86400 ))
+lines=("${(@f)$(<$file)}")
+kept=()
+keep=1
+continued=0
+for line in "${lines[@]}"; do
+    if (( ! continued )) && [[ $line =~ '^: ([0-9]+):[0-9]+;' ]]; then
+        (( keep = match[1] >= cutoff ))
+    fi
+    (( keep )) && kept+=("$line")
+    [[ $line == *\\ ]] && continued=1 || continued=0
+done
+
+(( $#kept == $#lines )) && exit 0
+
+# A redirect to the locked file from this process would release the lock, so write from a subshell.
+if (( $#kept )); then
+    ( print -rl -- "${kept[@]}" ) >| "$file"
+else
+    ( : ) >| "$file"
+fi

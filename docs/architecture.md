@@ -74,13 +74,14 @@ bootstrapped machine before anything is installed.
 | Test hooks | `unittest-parallel -t claude/hooks/tests -s claude/hooks/tests --level test` |
 | Test git   | `unittest-parallel -t git/tests -s git/tests --level test`                   |
 | Test tmux  | `python3 tmux/tests/test_pr_review.py`                                       |
+| Test zsh   | `python3 zsh/tests/test_history_prune.py`                                    |
 | Test nvim  | `python3 nvim/tests/test_lint.py`                                            |
 | Test sql   | `python3 nvim/tests/test_sql.py`                                             |
-| Format     | `black claude/hooks/ git/tests/ nvim/tests/ tmux/tests/`                     |
-| Lint       | `pylint claude/hooks/ git/tests/ nvim/tests/ tmux/tests/`                    |
+| Format     | `black claude/hooks/ git/tests/ nvim/tests/ tmux/tests/ zsh/tests/`          |
+| Lint       | `pylint claude/hooks/ git/tests/ nvim/tests/ tmux/tests/ zsh/tests/`         |
 
-`script/test-hooks` runs the hook suites (`claude/hooks/tests/`, `git/tests/` and `tmux/tests/`)
-standalone.
+`script/test-hooks` runs the hook suites (`claude/hooks/tests/`, `git/tests/`, `tmux/tests/` and
+`zsh/tests/`) standalone.
 `script/test` calls it first, before its (destructive) bootstrap steps, and
 `.github/workflows/hook-tests.yml` calls it on every push and pull request, on both Ubuntu and
 macOS.
@@ -104,6 +105,11 @@ cannot touch your real git config.
 `tmux/tests/` covers `bin/pr-review`. It puts logging stubs for `gh`, `fzf` and `tmux` first on
 `PATH` and uses real git in throwaway repos, so it needs no network, no GitHub login and no tmux
 server, and never creates a window in your session.
+
+`zsh/tests/` covers `bin/zsh-history-prune` against throwaway history files with a real zsh, and
+skips when zsh is not installed. The prune depends on `HIST_FCNTL_LOCK` in `zsh/config.zsh`:
+without it zsh ignores the `fcntl` lock and an append can race the in-place rewrite. With it, a
+per-command append waits for the lock, but an explicit `fc -A` gives up instead of waiting.
 
 `pyproject.toml` at the repo root holds the shared `black` / `pylint` settings (line length 100)
 so formatting is reproducible across machines. The tests themselves import nothing but stdlib

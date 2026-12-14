@@ -13,8 +13,15 @@ autoload -U up-line-or-beginning-search
 autoload -U down-line-or-beginning-search
 
 HISTFILE=~/.zsh_history
-HISTSIZE=10000
-SAVEHIST=10000
+HISTSIZE=50000
+SAVEHIST=50000
+
+() {
+	setopt localoptions extendedglob
+	local stamp=$HISTFILE.pruned
+	[[ -n $stamp(#qN.mh-24) ]] && return
+	"$DOTFILES/bin/zsh-history-prune" "$HISTFILE" && : >| "$stamp"
+}
 
 # don't nice background tasks
 setopt NO_BG_NICE
@@ -36,12 +43,12 @@ setopt APPEND_HISTORY
 # adds history incrementally and share it across sessions
 setopt INC_APPEND_HISTORY
 # don't record dupes in history
-setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_REDUCE_BLANKS
 setopt HIST_IGNORE_DUPS
 setopt HIST_IGNORE_SPACE
 setopt HIST_VERIFY
 setopt HIST_EXPIRE_DUPS_FIRST
+setopt HIST_FCNTL_LOCK
 # dont ask for confirmation in rm globs*
 setopt RM_STAR_SILENT
 # cd by typing directory name if it's not a command

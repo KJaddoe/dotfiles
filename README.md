@@ -141,6 +141,8 @@ Copy mode (`prefix + [`) uses vim keys: `v` starts a selection, `V` selects line
 
 The zsh prompt runs in vi mode. The cursor is a beam in insert mode and a block in normal mode. `ctrl + a`/`e`/`k`/`u`/`w` keep their emacs meaning in insert mode, and `v` in normal mode opens the current command in nvim. `man` pages open in nvim (`MANPAGER='nvim +Man!'`).
 
+History keeps every command from the last 90 days in `~/.zsh_history`, with timestamps, shared live across shells. Only back-to-back repeats are collapsed, so the file shows how often you really run something; start a command with a space to keep it out. Once a day, the first new shell runs `zsh-history-prune` to drop older entries, under the same `fcntl` lock zsh takes for its own writes (`HIST_FCNTL_LOCK`), and touches `~/.zsh_history.pruned` to mark the day. Delete that file to force a prune on the next shell.
+
 ## Claude Code
 
 The `claude` topic installs [Claude Code][claude-code] and restores the global config. Its `install.sh` installs the binary, then adds the configured marketplaces and plugins. Dotbot symlinks `settings.json`, `CLAUDE.md`, `keybindings.json`, `hooks/`, `memory/`, `skills/` and `templates/` into `~/.claude`, so they stay in sync with the repo. You will need to authenticate once with `claude` on a new machine.
