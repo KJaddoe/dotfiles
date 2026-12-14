@@ -25,7 +25,7 @@ in the project memory of the session, not in this skill. Read it first and add w
 | Timewax timesheet            | `apps.timewax.com/timesheets/`; legacy ExtJS app inside `iframe#legacy-page-iframe`           |
 | Week list and status         | ExtJS `tim-period-grid` store: `week`, `weekSub`, `totalHours`, `status` (approved = locked)  |
 | Lines of the open week       | `tim-time-grid` store: `projectCode`, `projectName`, `activityName`, `weekDay1..7`            |
-| A booked entry               | `weekDayN`: `startTime`, `endTime`, `totalTime`, `reference`, `description`, `timelineId`     |
+| A booked entry               | `weekDayN`: `startTime`, `endTime`, `typeId`, `reference`, `description`, `timelineId`        |
 | Every line the user can book | "Favorieten" link under the timesheet; read its grid store, close with "Annuleren"            |
 | Planned work                 | Agenda, view "Mijn agenda"; mirrored to Outlook as "Timewax boeking" events                   |
 
@@ -51,9 +51,12 @@ for billing, so history shows how hours were billed, not where they were booked.
 4. Write the Omschrijving for the client who reads the invoice: a full sentence in the language of
    the user's earlier remarks, never the terse Toggl text. Fill Referentie when an issue is known
    (for example `<Client> issue ID 250`); GitHub issues the user touched that day are a good source.
-5. Show a preview: time, line, Omschrijving, Referentie, actual and booked hours, total. Wait for a yes.
-6. Book each entry, then reload the timesheet and read the week back from the store. Never press
-   "Indienen" (submit); that stays with the user.
+5. Pick the Type (work location) per entry: the user's usual one from memory, unless the day says
+   otherwise (an on-site meeting); unsure, ask.
+6. Show a preview: time, line, Type, Omschrijving, Referentie, actual and booked hours, total. Wait
+   for a yes.
+7. Book each entry, then reload the timesheet and read the week back from the store, Type
+   included. Never press "Indienen" (submit); that stays with the user.
 
 ## Timewax booking mechanics
 
@@ -68,7 +71,9 @@ for billing, so history shows how hours were billed, not where they were booked.
   dialog's Datum before filling anything.
 - Click the day cell of the line: an inline hours field opens. Click its pencil icon
   (`[id$="-trigger-edit"]`) to open the "Details" dialog.
-- Fill Tijd start, Tab, Tijd end, Tab (hours compute themselves), Referentie, Omschrijving.
+- Fill Tijd start, Tab, Tijd end, Tab (hours compute themselves), Type, Referentie, Omschrijving.
+- Type (`lookupReference('typeField')`) starts empty on a new entry. Saving works without it, but
+  submitting the week then fails with "Kan geen urenregels indienen zonder type".
 - Read the dialog's field values through ExtJS before clicking "Opslaan".
 - A second entry on the same line and day: row menu (≡), "Extra regel", then use the new row.
 - Wait for the save to finish before reloading or navigating.
@@ -88,6 +93,7 @@ Still unclear: ask the user. Never guess a billable line.
 | A stray click opened a "Details" dialog         | Close it with "Annuleren" and confirm nothing was saved          |
 | Assuming a line from past weeks is bookable     | Check the "Favorieten" list; managers book on lines users cannot |
 | Copying the Toggl description into Omschrijving | Rewrite it for the client; it appears on the invoice             |
+| Leaving Type empty                              | Set it on every entry; the read-back checks `typeId`             |
 | Reloading right after "Opslaan"                 | Wait for the save, then reload and read back                     |
 | Booking into an approved week                   | Report it to the user instead                                    |
 | Submitting the week                             | Never; the user submits                                          |
