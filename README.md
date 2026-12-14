@@ -41,7 +41,7 @@ There are a few special files in the hierarchy:
 
 - **bin/**: Anything in `bin/` will get added to your `$PATH` and be made
   available everywhere. Currently `dot_update` (see [Updating](#updating)), `myip`,
-  `new-project`, `pr-review` and `tmux-workspace` (see [Tmux](#tmux)).
+  `new-project`, and `tmux-workspace` (see [Tmux](#tmux)).
 - **topic/\*.zsh**: Any files ending in `.zsh` get loaded into your
   environment.
 - **topic/path.zsh**: Any file named `path.zsh` is loaded first and is
@@ -135,9 +135,7 @@ The `tmux` Ansible role installs tmux (apt on Ubuntu, Homebrew on macOS) and clo
 
 Copy mode (`prefix + [`) uses vim keys: `v` starts a selection, `V` selects lines, `ctrl + v` toggles a block selection and `y` yanks to the system clipboard. `prefix + v` opens the current pane's whole scrollback read-only in nvim, in a popup; `:q` closes it.
 
-`prefix + P` runs `pr-review` in a popup: it lists the open pull requests awaiting your review (`gh search prs --review-requested=@me`, so team requests included) in fzf with `gh pr view` as preview. Picking one finds its clone up to three levels below `$PROJECTS` by matching the `origin` remote, runs `gh pr checkout` there, and opens a window named `<clone>#<number>` with `claude` asked to review the PR on the left and a shell on the right. It refuses, and opens nothing, when the clone has uncommitted changes to tracked files or no clone exists (clone the repo first), and when the PR changes Claude config (`.claude/`, `.mcp.json`, `CLAUDE.md` or `CLAUDE.local.md`, matched case-insensitively at any depth), because claude loads that from the checkout on start and its hooks run shell commands; review such a PR by hand. After the checkout it still opens nothing when `HEAD` is not the commit it checked (the PR was pushed to meanwhile; run it again) or when the tree has a tracked symlink by one of those names, which could point claude at files the PR changed. The popup stays open on an error so you can read it.
-
-`tmux-workspace <dir> [prompt...]` opens a window named after `<dir>` (or `-n name`) with `claude` on the left, given the prompt if any, and a shell on the right, both in `<dir>`; `pr-review` uses it for its windows. A new tmux session turns its first window into `Dotfiles`, the same layout in `~/dotfiles`, unless a window named `Dotfiles` already exists anywhere on the server, so only the first terminal of the day gets it, and the next new terminal does after you kill that window.
+`tmux-workspace <dir> [prompt...]` opens a window named after `<dir>` (or `-n name`) with `claude` on the left, given the prompt if any, and a shell on the right, both in `<dir>`. A new tmux session turns its first window into `Dotfiles`, the same layout in `~/dotfiles`, unless a window named `Dotfiles` already exists anywhere on the server, so only the first terminal of the day gets it, and the next new terminal does after you kill that window.
 
 ## Shell
 

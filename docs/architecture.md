@@ -102,10 +102,9 @@ and out of the unrelated `issues/` content templates it now sits beside. The sui
 `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` and works in throwaway repos, so unlike `script/test` it
 cannot touch your real git config.
 
-`tmux/tests/` covers `bin/pr-review` and `bin/tmux-workspace`, sharing their fakes through
-`tmux/tests/stubs.py`. It puts logging stubs for `gh`, `fzf` and `tmux` first on `PATH` and uses
-real git in throwaway repos, so it needs no network, no GitHub login and no tmux server, and never
-creates a window in your session. The `session-created` hook in `tmux/tmux.conf` that opens the
+`tmux/tests/` covers `bin/tmux-workspace`, with its fakes in `tmux/tests/stubs.py`. It puts a
+logging `tmux` stub first on `PATH`, so it needs no tmux server and never creates a window in your
+session. The `session-created` hook in `tmux/tmux.conf` that opens the
 Dotfiles window is not covered by it; two quoting traps there are easy to reintroduce. tmux expands
 `${...}` itself when it parses the hook and rejects the shell's `${VAR:-default}` form, which drops
 the whole hook, and the `#{window_name}` format must stay quoted, because `sh` reads a word starting
