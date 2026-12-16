@@ -25,6 +25,10 @@ CLAUDE.md. When a rule here changes, update CLAUDE.md (the binding copy) too.
   records a message, and any `gh` command that writes to GitHub, when it carries Claude attribution:
   the trailers, the session link, or `--gpg-sign` on a commit. If a commit or a `gh issue create` is
   unexpectedly blocked, that's why. A body passed by file (`-F body.md`) is out of its reach.
+- 2026-12-16: preference: the user does NOT GPG-sign commits Claude made, only their own; Claude's
+  commits stay unsigned (fine where `main` doesn't require signatures). Why: "We're not gonna sign
+  commits that I did not make myself." How to apply: don't tell the user to sign Claude's commits
+  with `gcs` or a re-signing rebase; if a branch requires signatures, flag it instead.
 
 ## Plan execution
 
