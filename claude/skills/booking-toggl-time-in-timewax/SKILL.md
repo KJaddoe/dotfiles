@@ -53,7 +53,10 @@ for billing, so history shows how hours were billed, not where they were booked.
 1. Toggl entries for the local day (`query_time_data`); no date given means today. None at all?
    Check the Track sync before concluding nothing was tracked. Skip running entries. Round each
    duration UP to the next 15 minutes; exact quarters stay as they are.
-2. Map each entry's Toggl project to its Timewax line. Unclear? Gather evidence, then ask.
+2. Map each entry's Toggl project to its Timewax line. Unclear? Gather evidence, then ask. An entry
+   for a support ticket: first look in "Favorieten" for a line whose `activityCode` is the ticket
+   number (a ticketing sync creates one per ticket on the client's call project) and book there.
+   No such line: use the user's fallback line from memory, or ask.
 3. Open the week in Timewax. An approved week cannot take new lines: report it, do not force it.
    Compare with lines already booked that day so nothing is booked twice.
 4. Write the Omschrijving for the client who reads the invoice: a full sentence in the language of
@@ -101,6 +104,7 @@ Still unclear: ask the user. Never guess a billable line.
 | A stray click opened a "Details" dialog         | Close it with "Annuleren" and confirm nothing was saved          |
 | Assuming a line from past weeks is bookable     | Check the "Favorieten" list; managers book on lines users cannot |
 | Copying the Toggl description into Omschrijving | Rewrite it for the client; it appears on the invoice             |
+| Booking a ticket on a general project line      | Look for the ticket's own line in "Favorieten" first             |
 | Leaving Type empty                              | Set it on every entry; the read-back checks `typeId`             |
 | Reloading right after "Opslaan"                 | Wait for the save, then reload and read back                     |
 | Booking into an approved week                   | Report it to the user instead                                    |
