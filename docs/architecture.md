@@ -102,7 +102,7 @@ and out of the unrelated `issues/` content templates it now sits beside. The sui
 `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` and works in throwaway repos, so unlike `script/test` it
 cannot touch your real git config.
 
-`tmux/tests/` covers `bin/open-project` and `bin/tmux-workspace`, sharing their fakes through
+`tmux/tests/` covers `bin/open-project`, `bin/tmux-menu` and `bin/tmux-workspace`, sharing their fakes through
 `tmux/tests/stubs.py`. Logging stubs for `fzf` and `tmux` go first on `PATH`, so it needs no
 terminal and no tmux server, and never creates a window in your session. The `session-created` hook in `tmux/tmux.conf` that opens the
 Dotfiles window is not covered by it; two quoting traps there are easy to reintroduce. tmux expands

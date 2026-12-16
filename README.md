@@ -41,7 +41,7 @@ There are a few special files in the hierarchy:
 
 - **bin/**: Anything in `bin/` will get added to your `$PATH` and be made
   available everywhere. Currently `dot_update` (see [Updating](#updating)), `myip`,
-  `new-project`, `open-project` and `tmux-workspace` (see [Tmux](#tmux)).
+  `new-project`, `open-project`, `tmux-menu` and `tmux-workspace` (see [Tmux](#tmux)).
 - **topic/\*.zsh**: Any files ending in `.zsh` get loaded into your
   environment.
 - **topic/path.zsh**: Any file named `path.zsh` is loaded first and is
@@ -136,6 +136,8 @@ The `tmux` Ansible role installs tmux (apt on Ubuntu, Homebrew on macOS) and clo
 Copy mode (`prefix + [`) uses vim keys: `v` starts a selection, `V` selects lines, `ctrl + v` toggles a block selection and `y` yanks to the system clipboard. `prefix + v` opens the current pane's whole scrollback read-only in nvim, in a popup; `:q` closes it.
 
 `prefix + P` runs `open-project` in a popup: fzf over every git repo up to four levels below `$PROJECTS`, plus each top-level folder there that holds no repo, with the recent commits as preview. Picking one opens it with `tmux-workspace`, below. Every project gets a new window and so a fresh claude; clear the context yourself when you switch tasks inside one window.
+
+`prefix + Space` runs `tmux-menu`: a menu of every prefix key, read from the running server each time, so new bindings and plugin keys show up without editing anything. The first menu lists the groups (windows, panes, sessions, copy, other); a key's group follows the command it runs, and anything not recognised lands in other. Each entry shows its full keystroke and its description, or its command when it has none, and pressing the key runs it. A key that repeats (such as resizing) reopens its group after it runs, and a group too tall for the terminal is split into pages, with `Tab` for the next one. `Space` itself no longer cycles layouts; `select-layout` keys `M-1` to `M-7` still pick one.
 
 `tmux-workspace <dir> [prompt...]` opens a window named after `<dir>` (or `-n name`) with `claude` on the left, given the prompt if any, and a shell on the right, both in `<dir>`. A new tmux session turns its first window into `Dotfiles`, the same layout in `~/dotfiles`, unless a window named `Dotfiles` already exists anywhere on the server, so only the first terminal of the day gets it, and the next new terminal does after you kill that window.
 

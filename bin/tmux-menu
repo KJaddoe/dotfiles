@@ -1,0 +1,167 @@
+#!/bin/bash
+#
+# tmux-menu
+#
+# Show every prefix-table binding as a which-key style menu, generated from the live server on
+# each call so new keys appear without editing anything. Keys are grouped by the command they run;
+# anything not recognised lands in "other", so no binding is ever left out.
+set -euo pipefail
+
+MENU_GROUPS="w:windows a:panes s:sessions y:copy o:other"
+
+# Print the usage message to stdout.
+usage() {
+    cat <<'EOF'
+usage: tmux-menu -c client [group [page]]
+       tmux-menu -h|--help
+
+Open a menu of every prefix-table binding on <client>. Without a group it lists
+the groups; with one (w, a, s, y or o) it lists that group's keys, split into
+pages when the client is too short to show them all.
+
+  -c client   the tmux client to show the menu on (e.g. "#{client_name}")
+  -h, --help  show this message
+EOF
+}
+
+#######################################
+# Print an error to stderr and exit 1.
+# Arguments:
+#   The message.
+#######################################
+die() {
+    echo "tmux-menu: $1" >&2
+    exit 1
+}
+
+#######################################
+# Print each prefix binding as "group<TAB>menu key<TAB>label<TAB>command<TAB>repeat".
+# The label leads with the full keystroke; "#" is doubled in label and command, because tmux
+# format-expands both when it builds the menu.
+# Arguments:
+#   The prefix key, as tmux names it.
+#######################################
+bindings() {
+    awk -v prefix="$1" '
+        function unescape(k) { return (length(k) > 1 && substr(k, 1, 1) == "\\") ? substr(k, 2) : k }
+        function hashes(s) { gsub(/#/, "##", s); return s }
+        function group(c) {
+            if (c ~ /-pane|split-window/) return "a"
+            if (c ~ /copy-mode|-buffer/) return "y"
+            if (c ~ /-session|-client|choose-tree -Zs/) return "s"
+            if (c ~ /-window|-layout|choose-tree -Zw/) return "w"
+            return "o"
+        }
+        FILENAME == ARGV[1] {
+            key = $1
+            note = $0
+            sub(/^[^ ]+ +/, "", note)
+            notes[key] = note
+            next
+        }
+        {
+            repeat = ($2 == "-r")
+            key = unescape(repeat ? $5 : $4)
+            cmd = $0
+            sub(/^bind-key +(-r +)?-T +prefix +[^ ]+ +/, "", cmd)
+            label = (key in notes) ? notes[key] : cmd
+            gsub(/[ \t]+/, " ", label)
+            n++
+            g[n] = group(cmd)
+            k[n] = key
+            l[n] = label
+            c[n] = cmd
+            r[n] = repeat
+            if (length(key) > width) width = length(key)
+        }
+        END {
+            for (i = 1; i <= n; i++) {
+                menukey = (k[i] == ";") ? "\\;" : k[i]
+                shown = sprintf("%s %-" width "s  %s", prefix, k[i], l[i])
+                printf "%s\t%s\t%s\t%s\t%d\n", g[i], menukey, hashes(shown), hashes(c[i]), r[i]
+            }
+        }
+    ' <(tmux list-keys -N -P '' -T prefix) <(tmux list-keys -T prefix)
+}
+
+client=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+    -c)
+        [ $# -ge 2 ] || die "-c needs a client"
+        client=$2
+        shift
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    -*)
+        echo "tmux-menu: unknown option '$1'" >&2
+        usage >&2
+        exit 2
+        ;;
+    *) break ;;
+    esac
+    shift
+done
+
+[ -n "$client" ] || {
+    usage >&2
+    exit 2
+}
+# The client name is spliced into the reopen command below, so only a tty-like path may pass.
+[[ "$client" =~ ^[A-Za-z0-9/._-]+$ ]] || die "invalid client name '$client'"
+want=${1:-}
+page=${2:-1}
+[[ "$page" =~ ^[1-9][0-9]*$ ]] || die "invalid page '$page'"
+if [ -n "$want" ]; then
+    title=""
+    for entry in $MENU_GROUPS; do
+        [ "${entry%%:*}" = "$want" ] && title=${entry#*:}
+    done
+    [ -n "$title" ] || die "unknown group '$want'"
+fi
+command -v tmux >/dev/null || die "tmux is not installed"
+
+read -r pane height < <(tmux display-message -p -c "$client" '#{pane_id} #{client_height}')
+prefix=$(tmux show-options -gv prefix)
+rows=$((height - 4))
+[ "$rows" -ge 5 ] || rows=5
+
+items=()
+if [ -z "$want" ]; then
+    counts=$(bindings "$prefix" | cut -f1 | sort | uniq -c)
+    for entry in $MENU_GROUPS; do
+        id=${entry%%:*}
+        count=$(awk -v id="$id" '$2 == id { print $1 }' <<<"$counts")
+        [ -n "$count" ] || continue
+        items+=("${entry#*:} ($count)" "$id" "run-shell \"tmux-menu -c $client $id\"")
+    done
+    [ "${#items[@]}" -gt 0 ] || die "no prefix bindings found"
+    title="keys"
+else
+    first=$(((page - 1) * (rows - 1)))
+    index=0
+    more=0
+    while IFS=$'\t' read -r id menukey label cmd repeat; do
+        [ "$id" = "$want" ] || continue
+        index=$((index + 1))
+        [ "$index" -gt "$first" ] || continue
+        if [ "$index" -gt $((first + rows - 1)) ]; then
+            more=1
+            continue
+        fi
+        if [ "$repeat" = 1 ]; then
+            cmd="$cmd ; run-shell \"tmux-menu -c $client $want $page\""
+        fi
+        items+=("$label" "$menukey" "$cmd")
+    done < <(bindings "$prefix")
+    [ "${#items[@]}" -gt 0 ] || die "group '$want' has no page $page"
+    if [ "$more" = 1 ]; then
+        items+=("more..." "Tab" "run-shell \"tmux-menu -c $client $want $((page + 1))\"")
+    fi
+    [ "$page" = 1 ] || title="$title ($page)"
+fi
+
+tmux display-menu -c "$client" -t "$pane" -T "#[align=centre] $title " -x C -y C "${items[@]}"
