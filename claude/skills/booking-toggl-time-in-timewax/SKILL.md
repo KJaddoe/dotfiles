@@ -1,6 +1,6 @@
 ---
 name: booking-toggl-time-in-timewax
-description: Use when booking, logging or syncing time from Toggl Track into Timewax, filling a Timewax timesheet (urenstaat) after the fact, or setting up Toggl projects so they match Timewax projects and activities.
+description: Use when booking, logging or syncing time from Toggl into Timewax, filling a Timewax timesheet (urenstaat) after the fact, or setting up Toggl projects so they match Timewax projects and activities.
 user-invocable: true
 argument-hint: "[YYYY-MM-DD | setup]"
 ---
@@ -9,41 +9,49 @@ argument-hint: "[YYYY-MM-DD | setup]"
 
 # Booking Toggl Time in Timewax
 
-Drive both web apps in a browser (Playwright MCP) while the user is logged in to each; the user
-signs in themselves (Timewax often uses Microsoft SSO), you never handle credentials. Every write to
-Timewax is booked under the user's name and its description is customer facing, so nothing is saved
-before the user approves a preview.
+Read Toggl through the Toggl MCP server (`mcp__toggl__*`, `https://app.toggl.com/mcp`); no tools
+means it is not added or not signed in: the user runs `/mcp`. Drive Timewax in a browser
+(Playwright MCP) while the user is logged in; the user signs in themselves (Timewax often uses
+Microsoft SSO), you never handle credentials. Every write to Timewax is booked under the user's
+name and its description is customer facing, so nothing is saved before the user approves a
+preview.
 
 Per-user facts (which lines they book, what is not bookable for them, their Toggl workspace) belong
 in the project memory of the session, not in this skill. Read it first and add what you learn.
 
 ## Quick reference
 
-| Need                         | Where                                                                                         |
-|------------------------------|-----------------------------------------------------------------------------------------------|
-| Toggl data                   | `fetch('/api/v9/...', {credentials:'include'})` from a `track.toggl.com` tab; no token needed |
-| Timewax timesheet            | `apps.timewax.com/timesheets/`; legacy ExtJS app inside `iframe#legacy-page-iframe`           |
-| Week list and status         | ExtJS `tim-period-grid` store: `week`, `weekSub`, `totalHours`, `status` (approved = locked)  |
-| Lines of the open week       | `tim-time-grid` store: `projectCode`, `projectName`, `activityName`, `weekDay1..7`            |
-| A booked entry               | `weekDayN`: `startTime`, `endTime`, `typeId`, `reference`, `description`, `timelineId`        |
-| Every line the user can book | "Favorieten" link under the timesheet; read its grid store, close with "Annuleren"            |
-| Planned work                 | Agenda, view "Mijn agenda"; mirrored to Outlook as "Timewax boeking" events                   |
+| Need                         | Where                                                                                        |
+|------------------------------|----------------------------------------------------------------------------------------------|
+| Toggl entries of a day       | `query_time_data`, `period` from = to = the day: local `start`/`stop`, `project_name`, id    |
+| Toggl projects (id, name)    | `dictionary.projects` of a `query_time_data` result; only projects with time in its period   |
+| Move an entry to a project   | `time_entries_update` with `time_entry_id` and `project_id`; it writes at once               |
+| Toggl Track sync             | `imports_track_sync_get`; mode `disabled` means time tracked in Track never arrives          |
+| Timewax timesheet            | `apps.timewax.com/timesheets/`; legacy ExtJS app inside `iframe#legacy-page-iframe`          |
+| Week list and status         | ExtJS `tim-period-grid` store: `week`, `weekSub`, `totalHours`, `status` (approved = locked) |
+| Lines of the open week       | `tim-time-grid` store: `projectCode`, `projectName`, `activityName`, `weekDay1..7`           |
+| A booked entry               | `weekDayN`: `startTime`, `endTime`, `typeId`, `reference`, `description`, `timelineId`       |
+| Every line the user can book | "Favorieten" link under the timesheet; read its grid store, close with "Annuleren"           |
+| Planned work                 | Agenda, view "Mijn agenda"; mirrored to Outlook as "Timewax boeking" events                  |
 
 ## Setup: Toggl projects that match Timewax
 
 1. List the lines on the user's current timesheet and the bookable lines from "Favorieten".
 2. Propose one Toggl project per Timewax project + activity, named
    `<projectCode> <projectName> · <activityName>`, under a Toggl client named after the Timewax client.
-3. Let the user drop lines they never time (leave, sick). Create only after a yes.
+3. Let the user drop lines they never time (leave, sick). The MCP server has no project tools, so
+   the user creates the agreed projects in Toggl.
 4. Moving old entries onto the new projects: back up every entry's `project_id` first, then match by
-   evidence (below). Archive old projects only when asked.
+   evidence (below) and move each with `time_entries_update` after a yes. A project without time
+   yet is not visible through the MCP: ask the user for its id. Archive old projects only when asked.
 
 Do not derive the list from past weeks' totals: project managers move booked hours to other lines
 for billing, so history shows how hours were billed, not where they were booked.
 
 ## Booking a day
 
-1. Toggl entries for the local day; no date given means today. Skip running entries. Round each
+1. Toggl entries for the local day (`query_time_data`); no date given means today. None at all?
+   Check the Track sync before concluding nothing was tracked. Skip running entries. Round each
    duration UP to the next 15 minutes; exact quarters stay as they are.
 2. Map each entry's Toggl project to its Timewax line. Unclear? Gather evidence, then ask.
 3. Open the week in Timewax. An approved week cannot take new lines: report it, do not force it.
