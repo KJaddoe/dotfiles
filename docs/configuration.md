@@ -184,6 +184,18 @@ SKIP_HOOKS=1 git commit -m "wip"
 **Where the value comes from:** none needed: it is a local escape hatch, not a credential. Set it
 per-invocation rather than exporting it, or the hook is permanently off in that shell.
 
+## Organization templates
+
+| Variable             | Purpose                                                           | Required | Default | Example           |
+|----------------------|-------------------------------------------------------------------|----------|---------|-------------------|
+| `ORG_TEMPLATES_REPO` | `owner/repo` that `bin/org-templates-check` diffs the copies with | No       | unset   | `example/.github` |
+
+Unset, the check reports itself skipped and exits 0, which is what this repo's public CI sees.
+Exit codes: 0 when every copy matches, 1 on drift, 2 when an upstream file cannot be fetched.
+
+**Where the value comes from:** `~/.localrc` on each machine, never a tracked file: the repository
+name identifies the organization.
+
 ## Auto-update
 
 | Variable              | Purpose                                               | Required | Default |

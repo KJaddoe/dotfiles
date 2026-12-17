@@ -1,0 +1,100 @@
+name: Claude review
+
+on:
+  workflow_call:
+    inputs:
+      focus:
+        description: Project-specific review focus, appended to the shared prompt.
+        type: string
+        required: false
+        default: ""
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: dependabot
+          prompt: |
+            You are reviewing a pull request in ${{ github.repository }}.
+
+            Read CLAUDE.md and README.md at the repository root FIRST. They
+            carry this project's architecture and conventions, and the
+            review is against those rules. Everything below adds
+            review-specific focus on top of them.
+
+            Focus on the following. Skip nitpicks unless they affect
+            correctness, security, or the public surface.
+
+            Correctness:
+            - Null handling, error handling, async/await usage (no
+              sync-over-async, no unobserved tasks) and cancellation.
+            - Data access: parameters matching what the query or stored
+              procedure expects, and connection and transaction lifetime.
+            - Nullability: a value that can be null must be declared so.
+
+            Security:
+            - String-concatenated SQL anywhere; values must go through
+              parameters.
+            - Missing authorization checks on new endpoints or pages.
+            - Secrets, connection strings or API keys hardcoded or written
+              to logs.
+            - Unvalidated external input reaching a query, a file path, a
+              redirect or rendered output (escaping, XSS).
+
+            Documentation:
+            - A pull request touching behaviour, setup, commands, config
+              keys or env vars, API contracts, the data model, architecture
+              or deploy steps must update the docs in the same pull
+              request. Flag the omission.
+            - Removing a feature, endpoint, config key or command must
+              delete its documentation too.
+            - Flag comments that narrate what a line does, and docs that
+              describe intended rather than actual behaviour.
+
+            Tests:
+            - New behaviour needs tests: the happy path, edge and boundary
+              cases, and what must NOT work (rejected input, authorization
+              denials, injection attempts).
+            - A bug fix needs a regression test.
+            - Flag tests that depend on the machine's culture, timezone or
+              clock; CI has none configured.
+
+            Gates: always flag anything that will fail the repository's CI
+            workflows (build, lint, format check, tests), even when it
+            looks like a nitpick.
+
+            Hygiene:
+            - Commented-out code and debug leftovers.
+            - Empty catch blocks or silent fallbacks.
+            - New dependencies without justification, or a second way of
+              doing something the codebase already has a helper for.
+            - Unrelated changes bundled into the pull request.
+
+            Out of scope, unless it trips a gate:
+            - Pure formatting or whitespace changes.
+            - Style preferences with no correctness or readability impact.
+            - Generated or vendor files, other than to flag that they were
+              edited at all.
+
+            ${{ inputs.focus }}
+
+            Be concise. Use inline comments for specific code findings.
+            Leave ONE short summary comment at the top (verdict and grouped
+            findings); skip a long preamble.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

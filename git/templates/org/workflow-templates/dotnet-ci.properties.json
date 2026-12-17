@@ -1,0 +1,15 @@
+{
+  "name": ".NET CI",
+  "description": "Restores, checks formatting, builds in Release and runs the tests of a .NET solution on every push and pull request.",
+  "iconName": "octicon checklist",
+  "categories": [
+    "C#",
+    "Visual Basic .NET"
+  ],
+  "filePatterns": [
+    "\\.sln$",
+    "\\.slnx$",
+    "\\.csproj$",
+    "\\.vbproj$"
+  ]
+}

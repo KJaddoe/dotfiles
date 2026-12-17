@@ -49,6 +49,13 @@ concern from config (symlink dotfiles, no root). Keeping them separate lets eith
   path (`~/dotfiles/git/templates/issues/`, `~/dotfiles/git/templates/pull-request.md`), since
   `README.md`'s "repo must live at `~/dotfiles`" convention is what makes those paths resolve
   regardless of which project a session is working in.
+  `templates/org/` mirrors, at the same paths, the organization-neutral files of an organization's
+  `.github` repository: its default community health files, the reusable Claude review and secret
+  scan workflows, the CI workflow templates, the Dependabot starter, and that repository's own lint
+  workflow and yamllint config. Files that name the organization (its profile README, the caller
+  templates for the reusable workflows) stay out, as this repo is public. `bin/org-templates-check` diffs every copy,
+  plus `templates/pull-request.md`, against that repository, named by `ORG_TEMPLATES_REPO` (see
+  `configuration.md`); edit upstream first, then copy here.
 - **`claude/`**: global Claude Code config, symlinked into `~/.claude/` (`settings.json`,
   `CLAUDE.md`, `hooks/`, `memory/`, `skills/`, `keybindings.json`, `templates/`). `templates/`
   holds starter scaffolding, currently `docs-pointer/`: a `CLAUDE.md.template`, a `docs/`
@@ -96,7 +103,8 @@ deliberately need nothing but python3 and git, which is what makes them safe to 
 bootstrap. They skip cleanly when any of that is missing. They point `XDG_CONFIG_HOME` at the in-repo
 config rather than `~/.config/nvim`, so they cover this repo whether or not dotbot has run.
 
-`git/tests/` covers the shipped git `pre-commit` hook (see below) and `bin/git-gone`. It lives outside
+`git/tests/` covers the shipped git `pre-commit` hook (see below), `bin/git-gone` and
+`bin/org-templates-check`, the last with `gh` stubbed so it needs no network. It lives outside
 `git/templates/` so dev-only tooling stays out of what actually gets deployed (`hooks/pre-commit`)
 and out of the unrelated `issues/` content templates it now sits beside. The suite neutralises
 `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` and works in throwaway repos, so unlike `script/test` it

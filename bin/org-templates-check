@@ -1,0 +1,42 @@
+#!/bin/bash
+#
+# org-templates-check
+#
+# Diffs the organization template copies in git/templates/ against the
+# organization's .github repository, named by ORG_TEMPLATES_REPO (owner/repo).
+# Exit 0 when every copy matches or the variable is unset, 1 on drift, 2 when an
+# upstream file cannot be fetched.
+
+set -euo pipefail
+
+templates="$(cd "$(dirname "$0")/../git/templates" && pwd -P)"
+
+if [ -z "${ORG_TEMPLATES_REPO:-}" ]; then
+    echo "org-templates-check: skipped, ORG_TEMPLATES_REPO is unset" >&2
+    exit 0
+fi
+
+pairs=("pull-request.md:.github/pull_request_template.md")
+while IFS= read -r file; do
+    pairs+=("org/$file:$file")
+done < <(cd "$templates/org" && find . -type f | sed 's|^\./||' | sort)
+
+upstream="$(mktemp)"
+trap 'rm -f "$upstream"' EXIT
+
+status=0
+for pair in "${pairs[@]}"; do
+    copy="${pair%%:*}"
+    path="${pair#*:}"
+    if ! gh api -H "Accept: application/vnd.github.raw" \
+        "repos/$ORG_TEMPLATES_REPO/contents/$path" >"$upstream"; then
+        echo "org-templates-check: cannot fetch $path from $ORG_TEMPLATES_REPO" >&2
+        status=2
+        continue
+    fi
+    if ! diff -u --label "upstream $path" --label "git/templates/$copy" \
+        "$upstream" "$templates/$copy"; then
+        [ "$status" -eq 0 ] && status=1
+    fi
+done
+exit "$status"

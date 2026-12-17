@@ -1,0 +1,12 @@
+{
+  "name": "Node / Angular CI",
+  "description": "Installs with npm ci, then checks formatting, lints, runs the tests and builds on every push and pull request.",
+  "iconName": "octicon checklist",
+  "categories": [
+    "JavaScript",
+    "TypeScript"
+  ],
+  "filePatterns": [
+    "^package\\.json$"
+  ]
+}

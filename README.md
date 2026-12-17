@@ -41,7 +41,8 @@ There are a few special files in the hierarchy:
 
 - **bin/**: Anything in `bin/` will get added to your `$PATH` and be made
   available everywhere. Currently `dot_update` (see [Updating](#updating)), `myip`,
-  `new-project`, `open-project`, `tmux-menu` and `tmux-workspace` (see [Tmux](#tmux)).
+  `new-project`, `open-project`, `tmux-menu` and `tmux-workspace` (see [Tmux](#tmux)), and
+  `org-templates-check` (see `docs/architecture.md`).
 - **topic/\*.zsh**: Any files ending in `.zsh` get loaded into your
   environment.
 - **topic/path.zsh**: Any file named `path.zsh` is loaded first and is
