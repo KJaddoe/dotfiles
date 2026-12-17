@@ -221,7 +221,12 @@ for these rules as FYI reference only; the binding text is HERE.
   conditional-request headers, auth, queue, filesystem) earns "it works" only once you have EXERCISED
   the whole path your change touches, end to end and not one boundary along it, seen the actual result,
   and quoted that evidence (status, headers, rows, output). If you can't run it, say "unverified:
-  needs a real call", never "working".
+  needs a real call", never "working". The rendered UI is such a boundary too: a UI check is never
+  DOM text, status codes or network calls alone. Screenshot every state the change shows (success,
+  errors, popups, empty) at desktop, tablet (768px) AND phone (375px) width and LOOK at each one the
+  way a human user would: anything that would strike them as strange or unfinished (overflow,
+  clipping, odd alignment or spacing, overlap, wrapping, untranslated or raw text, mismatched styling)
+  is a failure. Only then call it passed; without screenshots it is "unverified: not looked at".
 - Follow the codebase's existing conventions: read the surrounding code before writing, mirror its
   patterns, naming, and already-chosen libraries, and reuse existing helpers. Don't add a new dependency
   or introduce a parallel way of doing something that already exists without sign-off. Before writing a
