@@ -58,3 +58,21 @@ Closing keywords (`Closes #n`) only create the board's linked-PR relationship wh
 targets the repo's **default branch**. Stacked PRs (base = another feature branch) must be
 linked manually via the issue's **Development** sidebar (UI-only, no API). See the relevant
 project's memory note for the verified detail.
+
+## Priority/Effort may be ORG ISSUE FIELDS, not board fields (2026-12-17)
+
+A board can show a `Priority` column whose project single-select field has **zero options**
+(`gh project field-list` and `projectV2.fields` both return `options: []`), while the real values
+live in an org-level **issue field** of the same name. Concluding "Priority has no options" from
+the project field is wrong; this was missed more than once.
+
+**Always check both** before reporting a board's fields:
+
+- Org issue fields, which `projectV2.fields` never lists:
+  `gh api graphql -f query='{organization(login:"<org>"){issueFields(first:20){nodes{__typename ... on IssueFieldSingleSelect{id name options{id name}} ... on IssueFieldDate{id name} ... on IssueFieldText{id name} ... on IssueFieldNumber{id name}}}}}'`
+- Set one on an issue (issue node id, not the project item id):
+  `setIssueFieldValue(input:{issueId:"<I_...>", issueFields:[{fieldId:"<IFSS_...>", singleSelectOptionId:"<IFSSO_...>"}]})`;
+  dates take `dateValue`, numbers `numberValue`, `delete:true` clears.
+- Read back with `issueFieldValues(first:10){nodes{... on IssueFieldSingleSelectValue{name field{... on IssueFieldSingleSelect{name}}}}}` on the issue.
+- Never pipe a field query through `--jq` before seeing the raw response once: a filter over an
+  error or an empty list prints nothing and reads as "no options".
