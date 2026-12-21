@@ -28,6 +28,13 @@ can add its own `CONTRIBUTING.md` for project specifics; this one applies wherev
 - Every check must pass: formatting, linting, tests and build.
 - At least one other developer reviews before merging.
 
+## Reuse before you write
+
+No duplicated code, test code included. Before writing a function or helper, search the repository
+for one that already does the job, by what it does rather than by its name, and check the standard
+library and the existing dependencies too. When something is needed a second time, move it to where
+the repository keeps shared code and import it from both places; never copy it.
+
 ## Tests
 
 Add or update tests with every change in behaviour. Cover the happy path, edge and boundary cases,
