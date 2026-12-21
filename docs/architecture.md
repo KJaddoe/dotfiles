@@ -243,7 +243,7 @@ tooling present but no repo-level command, so running them over this repo is man
 | Shell    | `shellcheck` + `shfmt` (each its own ansible role) | Linter gated, shfmt manual    |
 | Lua      | `stylua` (own topic), `selene` (own topic)         | Command below, gated          |
 | zsh      | none exists, `zsh -n` only                         | Syntax gated, never formatted |
-| Ansible  | 32 roles under `_system/`                          | `ansible-lint` in-editor only |
+| Ansible  | 39 roles under `_system/`                          | `ansible-lint` in-editor only |
 | YAML     | `yamllint` (`.yamllint`)                           | Gated repo-wide               |
 | Markdown | `markdownlint-cli2` (`.markdownlint-cli2.jsonc`)   | Gated repo-wide               |
 

@@ -1,0 +1,25 @@
+---
+- name: Install jscpd on macOS
+  community.general.homebrew:
+    name: jscpd
+    state: present
+  when: ansible_os_family == "Darwin"
+
+- name: Download jscpd archive (Ubuntu)
+  ansible.builtin.get_url:
+    url: "{{ jscpd_release_url }}/jscpd-linux-x64-gnu.tar.gz"
+    dest: "{{ ansible_env.HOME }}/.local/share/jscpd-{{ jscpd_version }}.tar.gz"
+    mode: "0644"
+    checksum: "sha256:{{ jscpd_linux_sha256 }}"
+  when: ansible_os_family == "Debian"
+
+- name: Extract jscpd into PATH (Ubuntu)
+  ansible.builtin.unarchive:
+    src: "{{ ansible_env.HOME }}/.local/share/jscpd-{{ jscpd_version }}.tar.gz"
+    dest: "{{ ansible_env.HOME }}/.local/bin"
+    include:
+      - jscpd
+    mode: "0755"
+    remote_src: true
+    creates: "{{ ansible_env.HOME }}/.local/bin/jscpd"
+  when: ansible_os_family == "Debian"

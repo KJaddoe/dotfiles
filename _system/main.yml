@@ -37,6 +37,7 @@
     - { role: shellcheck, tags: shellcheck }
     - { role: hadolint, tags: hadolint }
     - { role: betterleaks, tags: betterleaks }
+    - { role: jscpd, tags: jscpd }
     - { role: fzf, tags: fzf }
     - { role: tmux, tags: tmux }
     - { role: zoxide, tags: zoxide }

@@ -1,0 +1,4 @@
+---
+jscpd_version: "5.4.4"
+jscpd_release_url: "https://github.com/kucherenko/jscpd/releases/download/v{{ jscpd_version }}"
+jscpd_linux_sha256: "14c45e3a679b358548d7c27b2c495bb24cd11bd2619b65cbe4dacffca9655941"
