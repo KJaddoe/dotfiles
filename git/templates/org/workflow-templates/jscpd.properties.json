@@ -1,0 +1,5 @@
+{
+  "name": "Duplicate code",
+  "description": "Fails when duplicated code exceeds the threshold in the repository's .jscpd.json, checked with jscpd.",
+  "iconName": "octicon copy"
+}

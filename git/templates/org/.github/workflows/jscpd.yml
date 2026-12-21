@@ -1,0 +1,40 @@
+name: Duplicate code
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  jscpd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Look for .jscpd.json
+        id: config
+        run: |
+          if [ -e .jscpd.json ]; then
+            echo "found=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::notice::No .jscpd.json at the repository root, so there is nothing to check"
+          fi
+
+      - name: Install jscpd
+        if: steps.config.outputs.found == 'true'
+        env:
+          JSCPD_VERSION: 5.4.4
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          base="https://github.com/kucherenko/jscpd/releases/download/v${JSCPD_VERSION}"
+          tarball="jscpd-linux-x64-gnu.tar.gz"
+          curl -sSfLO "$base/$tarball"
+          curl -sSfLO "$base/checksums.txt"
+          grep " $tarball\$" checksums.txt | sha256sum -c -
+          tar -xzf "$tarball" jscpd
+
+      - name: Check for duplicated code
+        if: steps.config.outputs.found == 'true'
+        run: '"$RUNNER_TEMP/jscpd" .'

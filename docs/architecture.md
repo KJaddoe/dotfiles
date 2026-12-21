@@ -50,8 +50,8 @@ concern from config (symlink dotfiles, no root). Keeping them separate lets eith
   `README.md`'s "repo must live at `~/dotfiles`" convention is what makes those paths resolve
   regardless of which project a session is working in.
   `templates/org/` mirrors, at the same paths, the organization-neutral files of an organization's
-  `.github` repository: its default community health files, the reusable Claude review and secret
-  scan workflows, the CI workflow templates, the Dependabot starter, and that repository's own lint
+  `.github` repository: its default community health files, the reusable Claude review, secret
+  scan and duplicate code workflows, the CI workflow templates, the Dependabot starter, and that repository's own lint
   workflow and yamllint config. Files that name the organization (its profile README, the caller
   templates for the reusable workflows) stay out, as this repo is public. `bin/org-templates-check` diffs every copy,
   plus `templates/pull-request.md`, against that repository, named by `ORG_TEMPLATES_REPO` (see
