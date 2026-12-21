@@ -159,6 +159,13 @@ if [ -n "$yml" ] && have yamllint && any .yamllint .yamllint.yml .yamllint.yaml;
         report "yamllint reported problems in staged files"
 fi
 
+# The whole repo, not the staged files: the threshold is a repo-wide percentage, so a
+# staged subset would be measured against the wrong total.
+if [ -n "$STAGED_FILES" ] && have jscpd && [ -e .jscpd.json ]; then
+    jscpd . >/dev/null 2>&1 ||
+        report "jscpd: duplication above the threshold in .jscpd.json"
+fi
+
 notice() {
     echo "pre-commit: $1" >&2
 }

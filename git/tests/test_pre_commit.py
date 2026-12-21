@@ -428,6 +428,53 @@ class MarkdownlintGate(HookTestCase):
         self.assertIn("markdownlint", err)
 
 
+@unittest.skipUnless(shutil.which("jscpd"), "jscpd not installed")
+class JscpdGate(HookTestCase):
+    """Duplicated code is opt-in per repo, judged against the repo's own threshold."""
+
+    CLONE = "".join(
+        f"export function f{i}(a: number, b: number): number {{\n"
+        f"  const c = a * {i} + b;\n"
+        f"  return c - {i};\n"
+        "}\n"
+        for i in range(12)
+    )
+
+    def stage_clones(self):
+        """Stage two files with identical bodies, one clone of the whole file."""
+        self.stage("src/a.ts", self.CLONE)
+        self.stage("src/b.ts", self.CLONE)
+
+    def test_without_config_is_silent(self):
+        """A repo that has not opted into jscpd commits duplicated code unchecked."""
+        self.stage_clones()
+        code, err = self.commit()
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("jscpd", err)
+
+    def test_under_threshold_passes(self):
+        """Duplication within the repo's threshold commits normally."""
+        self.stage(".jscpd.json", '{"threshold": 100}\n')
+        self.stage_clones()
+        code, err = self.commit()
+        self.assertEqual(code, 0, err)
+
+    def test_above_threshold_blocks(self):
+        """Duplication above the repo's threshold fails the commit."""
+        self.stage(".jscpd.json", '{"threshold": 1}\n')
+        self.stage_clones()
+        code, err = self.commit()
+        self.assertEqual(code, 1)
+        self.assertIn("jscpd", err)
+
+    def test_skip_hooks_bypasses(self):
+        """SKIP_HOOKS=1 lets duplication above the threshold through."""
+        self.stage(".jscpd.json", '{"threshold": 1}\n')
+        self.stage_clones()
+        code, err = self.commit(env={**self.env, "SKIP_HOOKS": "1"})
+        self.assertEqual(code, 0, err)
+
+
 @unittest.skipUnless(shutil.which("zsh"), "zsh not installed")
 class ZshSyntaxGate(HookTestCase):
     """zsh has no linter that can parse it, so syntax is the only available gate."""

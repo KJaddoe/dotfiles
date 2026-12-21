@@ -161,9 +161,14 @@ repo.
 
 It enforces the format+lint half of the definition of done on staged files: whitespace errors, then
 betterleaks, prettier/eslint, black/pylint, shellcheck, `zsh -n`, stylua/selene, csharpier, hadolint,
-markdownlint and yamllint. Each tool runs only when it is **installed AND the project configures it**,
-so it stays silent in repos that haven't opted in. It checks, never rewrites what you staged. Bypass
-with `SKIP_HOOKS=1 git commit …`.
+markdownlint, yamllint and jscpd. Each tool runs only when it is **installed AND the project configures
+it**, so it stays silent in repos that haven't opted in. It checks, never rewrites what you staged.
+Bypass with `SKIP_HOOKS=1 git commit …`.
+
+jscpd (duplicated code, opted into with a `.jscpd.json` at the repo root) is the one gate that scans
+the whole repo rather than the staged files: its `threshold` is a percentage of the whole repo, so a
+staged subset would be measured against the wrong total. It skips `.gitignore`d paths by itself, and
+a `.jscpd.json` without a `threshold` never fails.
 
 **Secret scanning is the one gate with no opt-in.** Every other tool waits for project config, because
 formatting is a matter of taste that a shared repo gets to decide. A committed credential is not:
