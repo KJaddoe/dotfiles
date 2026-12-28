@@ -28,3 +28,4 @@ npm_global_packages:
   - sql-formatter
   - "@ansible/ansible-language-server"
   - intelephense
+  - "@usebruno/cli"
