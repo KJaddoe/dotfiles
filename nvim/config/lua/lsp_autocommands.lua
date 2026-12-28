@@ -96,19 +96,10 @@ M.setup = function()
       if client:supports_method(ms.textDocument_inlayHint, args.buf) then
         vim.lsp.inlay_hint.enable(true, { bufnr = args.buf })
       end
-    end,
-  })
-  vim.api.nvim_create_autocmd("LspDetach", {
-    callback = function(args)
-      local client = vim.lsp.get_client_by_id(args.data.client_id)
-      if client == nil then
-        return
-      end
       if client:supports_method(ms.textDocument_codeLens, args.buf) then
-        vim.lsp.codelens.clear(client.id, args.buf)
+        vim.lsp.codelens.enable(true, { bufnr = args.buf })
       end
     end,
-    group = group,
   })
 
   vim.api.nvim_create_autocmd({ "BufWritePost" }, {
@@ -120,15 +111,6 @@ M.setup = function()
         return client.name ~= "lua_ls"
       end
       on_clients(bufnr, ms.textDocument_codeAction, organize_imports, filter)
-    end,
-    group = group,
-  })
-
-  vim.api.nvim_create_autocmd({ "BufEnter", "CursorHold", "InsertLeave" }, {
-    callback = function()
-      if has_clients_with_method(0, ms.textDocument_codeLens) then
-        vim.lsp.codelens.refresh({ bufnr = 0 })
-      end
     end,
     group = group,
   })
