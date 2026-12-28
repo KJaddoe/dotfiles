@@ -41,6 +41,9 @@ def template():
     run("git", "clone", "--template=", "-q", str(remote), str(repo), cwd=path)
     run("git", "config", "user.name", "test", cwd=repo)
     run("git", "config", "user.email", "test@example.com", cwd=repo)
+    # Detached auto-maintenance races copytree over objects/maintenance.lock.
+    for path_with_objects in (remote, repo):
+        run("git", "config", "maintenance.auto", "false", cwd=path_with_objects)
     (repo / "file.txt").write_text("x\n", encoding="utf-8")
     run("git", "add", "file.txt", cwd=repo)
     run("git", "commit", "-q", "-m", "initial", cwd=repo)
