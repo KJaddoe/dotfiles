@@ -94,8 +94,8 @@ bootstrapped machine before anything is installed.
 macOS.
 
 `script/test-powershell.ps1` lints every `.ps1` under `script/` with PSScriptAnalyzer;
-`.github/workflows/powershell.yml` calls it on every push and pull request, on Ubuntu, macOS and
-Windows.
+`.github/workflows/powershell.yml` calls it on every push and pull request, on Ubuntu only: static
+analysis gives the same result on every OS.
 
 `nvim/tests/` is the exception it does **not** run. Those tests drive a real headless nvim against
 `nvim/config`, so they need nvim, an installed plugin set and pylint on PATH, while the hook suites
