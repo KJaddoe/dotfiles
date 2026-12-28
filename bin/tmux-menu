@@ -155,6 +155,8 @@ else
         if [ "$repeat" = 1 ]; then
             cmd="$cmd ; run-shell \"tmux-menu -c $client $want $page\""
         fi
+        # An item's own key beats menu navigation, so these two would run instead of moving.
+        case "$menukey" in Up | Down) menukey="" ;; esac
         items+=("$label" "$menukey" "$cmd")
     done < <(bindings "$prefix")
     [ "${#items[@]}" -gt 0 ] || die "group '$want' has no page $page"

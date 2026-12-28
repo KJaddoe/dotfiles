@@ -148,6 +148,23 @@ class GroupTest(MenuTestCase):
         item = [i for i in self.menu("a") if i[1] == "H"][0]
         self.assertEqual(item[2], 'resize-pane -L 5 ; run-shell "tmux-menu -c /dev/ttys001 a 1"')
 
+    def test_up_and_down_stay_free_for_navigation(self):
+        """An item's own key beats menu navigation, so Up and Down are listed without one."""
+        keys = "".join(
+            f"bind-key -r -T prefix {key}       select-pane -{key[0]}\n"
+            for key in ("Up", "Down", "Left")
+        )
+        self.set_keys(keys, "")
+        reopen = ' ; run-shell "tmux-menu -c /dev/ttys001 a 1"'
+        self.assertEqual(
+            self.menu("a"),
+            [
+                ("C-b Up    select-pane -U", "", "select-pane -U" + reopen),
+                ("C-b Down  select-pane -D", "", "select-pane -D" + reopen),
+                ("C-b Left  select-pane -L", "Left", "select-pane -L" + reopen),
+            ],
+        )
+
     def test_kill_through_confirm_groups_by_target(self):
         """confirm-before ... kill-window counts as a window key, not as other."""
         self.assertIn("&", [key for _, key, _ in self.menu("w")])
