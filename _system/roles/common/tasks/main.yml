@@ -11,12 +11,14 @@
   when: ansible_facts.os_family == "Darwin"
 
 - name: Install Ubuntu restricted extras (Ubuntu only)
+  become: true
   package:
     name: ubuntu-restricted-extras
     state: present
   when: ansible_facts.os_family == "Debian"
 
 - name: Install core packages (Ubuntu)
+  become: true
   package:
     name: '{{ item }}'
     state: present
@@ -91,3 +93,9 @@
   user:
     name: "{{ ansible_user_id }}"
     shell: "{{ zsh_path }}"
+
+- name: Create the user bin directory
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/.local/bin"
+    state: directory
+    mode: "0755"
