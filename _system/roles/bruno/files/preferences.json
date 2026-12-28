@@ -1,0 +1,13 @@
+{
+  "preferences": {
+    "font": {
+      "codeFont": "MesloLGS Nerd Font Mono"
+    },
+    "proxy": {
+      "source": "inherit"
+    },
+    "request": {
+      "sslVerification": true
+    }
+  }
+}

@@ -1,0 +1,6 @@
+---
+bruno_keyserver_lookup_url: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x"
+bruno_signing_key_fingerprint: "E598552E09C999055FEFA7159FA6017ECABE0266"
+bruno_config_dir: >-
+  {{ ansible_env.HOME }}/{{ 'Library/Application Support'
+  if ansible_facts.os_family == 'Darwin' else '.config' }}/bruno

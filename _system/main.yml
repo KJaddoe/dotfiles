@@ -47,6 +47,7 @@
     - { role: poppler, tags: poppler }
     - { role: neovim, tags: neovim }
     - { role: powershell, tags: powershell }
+    - { role: bruno, tags: bruno }
 
     # databases
     - { role: postgresql, tags: postgresql }

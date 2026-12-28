@@ -248,7 +248,7 @@ tooling present but no repo-level command, so running them over this repo is man
 | Shell    | `shellcheck` + `shfmt` (each its own ansible role) | Linter gated, shfmt manual    |
 | Lua      | `stylua` (own topic), `selene` (own topic)         | Command below, gated          |
 | zsh      | none exists, `zsh -n` only                         | Syntax gated, never formatted |
-| Ansible  | 39 roles under `_system/`                          | `ansible-lint` in-editor only |
+| Ansible  | 40 roles under `_system/`                          | `ansible-lint` in-editor only |
 | YAML     | `yamllint` (`.yamllint`)                           | Gated repo-wide               |
 | Markdown | `markdownlint-cli2` (`.markdownlint-cli2.jsonc`)   | Gated repo-wide               |
 
@@ -358,6 +358,11 @@ mac/Linux-parallel, branching on `ansible_facts.os_family`:
 
 Config files a tool reads stay in dotbot, not the role (see ADR 0001); `ssh` is the only role
 that symlinks, because its link carries mode + backup logic dotbot can't express.
+
+An app that writes its own state into its config file is **seeded** instead: the role copies a starter
+file only when none exists. `bruno` does this, because Bruno writes through a symlink and its
+`preferences.json` can hold local paths and proxy or certificate credentials. Settings changed in the
+app therefore stay on that machine, and editing the seed does not affect a machine that has the file.
 
 ### Vendor apt repository recipe
 

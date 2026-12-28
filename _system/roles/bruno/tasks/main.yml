@@ -1,0 +1,78 @@
+---
+- name: Install Bruno (macOS)
+  community.general.homebrew_cask:
+    name: bruno
+    state: present
+  when: ansible_facts.os_family == "Darwin"
+
+- name: Install prerequisites (Ubuntu)
+  become: true
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+    update_cache: true
+  when: ansible_facts.os_family == "Debian"
+
+- name: Create keyrings directory (Ubuntu)
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  when: ansible_facts.os_family == "Debian"
+
+# The keyserver varies the armor header between responses, so fetching again
+# would rewrite an unchanged key.
+- name: Check for the Bruno signing key (Ubuntu)
+  ansible.builtin.stat:
+    path: /etc/apt/keyrings/bruno.asc
+  register: bruno_signing_key
+  when: ansible_facts.os_family == "Debian"
+
+- name: Add Bruno signing key (Ubuntu)
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ bruno_keyserver_lookup_url }}{{ bruno_signing_key_fingerprint }}"
+    dest: /etc/apt/keyrings/bruno.asc
+    mode: "0644"
+  when:
+    - ansible_facts.os_family == "Debian"
+    - not bruno_signing_key.stat.exists
+
+- name: Add Bruno repository (Ubuntu)
+  become: true
+  ansible.builtin.deb822_repository:
+    name: bruno
+    types: deb
+    uris: https://debian.usebruno.com/
+    suites: bruno
+    components: stable
+    architectures: amd64
+    signed_by: /etc/apt/keyrings/bruno.asc
+    state: present
+  when: ansible_facts.os_family == "Debian"
+
+- name: Install Bruno (Ubuntu)
+  become: true
+  ansible.builtin.apt:
+    name: bruno
+    state: present
+    update_cache: true
+  when: ansible_facts.os_family == "Debian"
+
+- name: Create Bruno config directory
+  ansible.builtin.file:
+    path: "{{ bruno_config_dir }}"
+    state: directory
+    mode: "0700"
+
+# Copied once, never linked: Bruno writes through a symlink, which would put
+# local paths and proxy or certificate credentials into this public repo.
+- name: Seed Bruno preferences
+  ansible.builtin.copy:
+    src: preferences.json
+    dest: "{{ bruno_config_dir }}/preferences.json"
+    mode: "0600"
+    force: false
