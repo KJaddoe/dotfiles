@@ -125,6 +125,12 @@ class GroupTest(MenuTestCase):
         labels = [label for label, _, _ in self.menu("o")]
         self.assertEqual(labels, ["C-b P        display-popup -EE open-project"])
 
+    def test_padded_notes_do_not_repeat_the_key(self):
+        """Newer tmux pads each note line with a leading space, which must not reach the label."""
+        self.set_keys(KEYS, "".join(f" {line}\n" for line in NOTES.splitlines()))
+        labels = [label for label, _, _ in self.menu("w")]
+        self.assertIn("C-b c        Create a new window", labels)
+
     def test_hash_is_doubled_in_label_and_command(self):
         """tmux format-expands both, so a literal # must reach it as ##."""
         item = [i for i in self.menu("a") if i[1] == '"'][0]
@@ -194,6 +200,16 @@ class PagingTest(MenuTestCase):
             self.assertEqual(more[1:], ("Tab", f'run-shell "tmux-menu -c /dev/ttys001 a {page}"'))
         self.assertEqual(seen, [str(n) for n in range(9)])
         self.assertEqual(page, 3)
+
+    def test_tab_binding_leaves_tab_to_paging(self):
+        """A bound Tab is listed without its key, so Tab always reaches the next page."""
+        keys = "bind-key    -T prefix Tab       switch-client -T panes\n"
+        self.set_keys(keys + "bind-key    -T prefix z       detach-client\n" * 9, "")
+        items = self.menu("s", STUB_HEIGHT="9")
+        self.assertEqual(
+            items[0], ("C-b Tab  switch-client -T panes", "", "switch-client -T panes")
+        )
+        self.assertEqual([label for label, key, _ in items if key == "Tab"], ["more..."])
 
     def test_page_past_the_end_fails(self):
         """Asking for a page that does not exist is an error."""
