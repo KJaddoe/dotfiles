@@ -11,4 +11,4 @@ Local SQL Server runs in Docker: dir `~/Projects/Docker/SQL_Server` (compose.yml
 ## Restore conventions
 
 - 2026-06-07: **Restore each backup to the same database name it had on the server it came from** (its original DB name), not an ad-hoc local name.
-- 2026-06-07: **Always suggest `DROP DATABASE <name>` once we're done** with a restored DB, to reclaim space.
+- 2026-06-07, corrected 2026-12-30: **Always suggest `DROP DATABASE <name>` once we're done** with a restored DB. The drop alone does not free the space: Docker keeps the deleted files open until the SQL container (or Docker Desktop) restarts, so suggest that restart too. Why: repeated restore-and-drop filled the disk.
