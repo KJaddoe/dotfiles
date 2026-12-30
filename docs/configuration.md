@@ -321,16 +321,21 @@ its connection URL, so it shows in `ps` while a query runs; one taken from `PGPA
   failing closed. Redirect targets come from the lexer rather than a regex, so a `>` inside a quoted
   argument is not read as one, and the overwrite check runs BEFORE printed text is stripped, since
   dropping an `echo` segment would drop its redirect with it. Also unconfigurable
-- `claude/hooks/require-db-copy-approval.py`: the same gate for `BACKUP DATABASE`/`LOG` and
-  `RESTORE DATABASE`/`LOG`. Local databases are tested in place: no backup before testing, and no
-  per-PR copy restored under a new name, since each copy of a multi-GB database fills the disk and
-  Docker keeps deleted copies' space held until it restarts. A test that breaks the database is
-  acceptable. Unlike the other gates it does NOT strip heredoc bodies or printed text, because
-  `sqlcmd <<SQL` and `echo … | sqlcmd` are how the statement runs; the cost is that a search or a
-  banner naming the statement also prompts. `RESTORE FILELISTONLY`/`HEADERONLY`/`VERIFYONLY` only
-  read a backup file and pass. A script run with `sqlcmd -i` is out of reach, since the statement
-  never appears in the command. Its prompt cites this rule rather than `~/.claude/CLAUDE.md`. Also
-  unconfigurable
+- `claude/hooks/require-db-copy-approval.py`: the same gate for creating or copying a database:
+  `CREATE DATABASE`, `BACKUP`/`RESTORE` of a `DATABASE` or `LOG`, `DBCC CLONEDATABASE`, and `cp` or
+  `docker cp` of an `.mdf`, `.ndf`, `.ldf` or `.bak` file. Local databases are tested in place, in a
+  transaction that is rolled back: each copy of a multi-GB database fills the disk, and Docker keeps
+  a dropped copy's space held until it restarts. A test that breaks the database is acceptable.
+  The files a command runs are read too: SQL given to `sqlcmd` or `psql` (by flag, `<` or `cat |`),
+  and scripts run by a shell, Python or PowerShell, or directly. A SQL file that cannot be read (one
+  inside a container, behind a variable, or over 20 MB) is put to the user. Files are read one level
+  deep, so a script that calls another script, SQL built at runtime, and tools that create a
+  database themselves (`createdb`, an ORM, a test runner) are out of reach.
+  Unlike the other gates it does NOT strip heredoc bodies or printed text, because `sqlcmd <<SQL` and
+  `echo … | sqlcmd` are how the statement runs; the cost is that a search or a banner naming the
+  statement also prompts, as does a script holding it in a branch that will not run.
+  `RESTORE FILELISTONLY`/`HEADERONLY`/`VERIFYONLY` only read a backup file and pass. Its prompt cites
+  this rule rather than `~/.claude/CLAUDE.md`. Also unconfigurable
 - `claude/hooks/require-outgoing-approval.py`: the same gate for everything else that leaves the
   machine, which no other gate saw because they all assume outgoing means git or `gh`: file
   transfer (`scp`, `sftp`, `rsync`, `rclone`), HTTP writes (`curl`/`wget` with a non-GET method or

@@ -5,7 +5,10 @@ Run: python3 claude/hooks/tests/test_require_db_copy_approval.py
 Uses stdlib unittest only, no third-party dependencies, identical on macOS and Linux.
 """
 
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 from _harness import (
     NON_PROMPTING_MODES,
@@ -19,15 +22,16 @@ HOOK = "require-db-copy-approval.py"
 hook = load_hook(HOOK)
 
 
-def run_hook(command, mode="default", tool="Bash"):
+def run_hook(command, mode="default", tool="Bash", cwd=None):
     """Ask the gate what it would decide about `command`.
 
     :param command: the shell command the model would run
     :param mode: permission mode reported by the session
     :param tool: tool name to report
+    :param cwd: working directory to report
     :return: the hookSpecificOutput dict, or None when the hook stayed silent
     """
-    return bash_decision(hook, command, mode, tool)
+    return bash_decision(hook, command, mode, tool, cwd)
 
 
 def gated(command):
@@ -76,9 +80,123 @@ class TestCopiesAreGated(unittest.TestCase):
         self.assertTrue(gated("sqlcmd -Q \"BACKUP LOG AppDb TO DISK='x'\""))
         self.assertTrue(gated("sqlcmd -Q \"RESTORE LOG AppDb FROM DISK='x'\""))
 
+    def test_new_and_cloned_databases(self):
+        """An empty or schema-only database is still a new database."""
+        self.assertTrue(gated('sqlcmd -Q "CREATE DATABASE AppDb_test"'))
+        self.assertTrue(gated('psql -c "create database app_test"'))
+        self.assertTrue(gated('sqlcmd -Q "DBCC CLONEDATABASE (AppDb, AppDb_clone)"'))
+
+    def test_copied_database_files(self):
+        """Copying the files is a copy of the database, whichever side of Docker they are on."""
+        for command in (
+            "cp data/AppDb.mdf data/AppDb2.mdf",
+            "docker cp db:/var/opt/mssql/data/AppDb.MDF .",
+            "docker exec db cp /d/AppDb.bak /d/b.bak",
+        ):
+            with self.subTest(command=command):
+                self.assertTrue(gated(command))
+
+
+class TestFilesTheCommandRuns(unittest.TestCase):
+    """A statement kept in a file is found when a command runs that file."""
+
+    def setUp(self):
+        """Create files that make a database and files that do not."""
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        self.write("copy.sql", "RESTORE DATABASE AppDb2 FROM DISK='x'")
+        self.write("query.sql", "SELECT 1")
+        self.write("copy.sh", '#!/bin/sh\nsqlcmd -Q "CREATE DATABASE AppDb2"\n')
+        self.write("query.sh", '#!/bin/sh\nsqlcmd -Q "SELECT 1"\n')
+
+    def write(self, name, content, encoding="utf-8"):
+        """Write a file in the test's directory.
+
+        :param name: file name
+        :param content: file body
+        :param encoding: text encoding
+        """
+        (self.dir / name).write_text(content, encoding=encoding)
+
+    def assert_gated(self, expected, *commands):
+        """Check whether each command is gated when run from the test's directory.
+
+        :param expected: True when the commands must be gated
+        :param commands: shell commands
+        """
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertEqual(run_hook(command, cwd=str(self.dir)) is not None, expected)
+
+    def test_sql_file_forms(self):
+        """Every way a SQL file reaches a client is read."""
+        self.assert_gated(
+            True,
+            "sqlcmd -S localhost -i copy.sql",
+            "sqlcmd -icopy.sql",
+            "sqlcmd -i query.sql,copy.sql",
+            f"sqlcmd -i {self.dir}/copy.sql",
+            "/opt/mssql-tools18/bin/sqlcmd --input-file=copy.sql",
+            "docker exec -i db /opt/mssql-tools18/bin/sqlcmd < copy.sql",
+            "cat copy.sql | docker exec -i db sqlcmd",
+            "bash -c 'sqlcmd -i copy.sql'",
+            "psql -f copy.sql",
+        )
+
+    def test_harmless_sql_files(self):
+        """The same forms pass when the file creates nothing."""
+        self.assert_gated(
+            False,
+            "sqlcmd -i query.sql",
+            "docker exec -i db sqlcmd < query.sql",
+            "cat query.sql | sqlcmd",
+        )
+
+    def test_unreadable_sql_file(self):
+        """A file inside a container or behind a variable is put to the user."""
+        self.assert_gated(
+            True,
+            "docker exec db sqlcmd -i /scripts/unknown.sql",
+            'for f in *.sql; do sqlcmd -i "$f"; done',
+        )
+
+    def test_sql_file_too_large_to_scan(self):
+        """A file too large to scan in time is asked about, not waved through."""
+        with (self.dir / "large.sql").open("wb") as large:
+            large.truncate(hook.SCAN_LIMIT_BYTES + 1)
+        self.assert_gated(True, "sqlcmd -i large.sql")
+
+    def test_utf16_sql_file(self):
+        """SSMS saves UTF-16, which must not hide the statement."""
+        self.write("wide.sql", "CREATE DATABASE AppDb2", encoding="utf-16")
+        self.assert_gated(True, "sqlcmd -i wide.sql")
+
+    def test_file_written_by_the_same_command(self):
+        """The heredoc body decides, since the file does not exist yet."""
+        self.assert_gated(True, "cat > n.sql <<'E'\nCREATE DATABASE X\nE\nsqlcmd -i n.sql")
+        self.assert_gated(False, "cat > n.sql <<'E'\nSELECT 1\nE\nsqlcmd -i n.sql")
+
+    def test_scripts(self):
+        """A script is read whether it is run by an interpreter or directly."""
+        self.assert_gated(
+            True, "bash copy.sh", "sh -x copy.sh", "./copy.sh", "source copy.sh", "bash < copy.sh"
+        )
+        self.assert_gated(False, "bash query.sh", "./query.sh", "python3 -m pytest", "bash gone.sh")
+
+    def test_reading_a_file_runs_nothing(self):
+        """Looking at a file that holds the statement is not running it."""
+        self.assert_gated(
+            False, "cat copy.sql", "git diff copy.sql", "vim copy.sh", "grep sqlcmd -i copy.sql"
+        )
+
+    def test_prompt_names_the_file(self):
+        """The user sees which file holds the statement."""
+        reason = run_hook("sqlcmd -i copy.sql", cwd=str(self.dir))["permissionDecisionReason"]
+        self.assertIn("RESTORE DATABASE (in copy.sql)", reason)
+
 
 class TestOtherCommandsPassThrough(unittest.TestCase):
-    """What neither backs up nor restores is left alone."""
+    """What creates or copies no database is left alone."""
 
     def test_read_only_restore_variants(self):
         """Inspecting a backup file creates nothing."""
@@ -90,6 +208,17 @@ class TestOtherCommandsPassThrough(unittest.TestCase):
         """Queries against the database under test are what the rule asks for."""
         self.assertFalse(gated('sqlcmd -Q "SELECT name FROM sys.databases"'))
         self.assertFalse(gated('sqlcmd -Q "EXEC dbo.usp_Example"'))
+
+    def test_statements_that_only_share_a_prefix(self):
+        """These act inside an existing database."""
+        for kind in ("AUDIT SPECIFICATION x", "ENCRYPTION KEY", "SCOPED CREDENTIAL x"):
+            with self.subTest(kind=kind):
+                self.assertFalse(gated(f'sqlcmd -Q "CREATE DATABASE {kind}"'))
+
+    def test_other_copies(self):
+        """Copying ordinary files, or to a .bak name, copies no database."""
+        self.assertFalse(gated("cp a.json b.json"))
+        self.assertFalse(gated("cp settings.json settings.json.bak"))
 
     def test_keyword_inside_an_identifier(self):
         """A word that merely ends in BACKUP is not the statement."""
