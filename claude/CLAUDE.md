@@ -22,6 +22,10 @@ for these rules as FYI reference only; the binding text is HERE.
   (confirm you have the right backup/file/DB), and get explicit confirmation, even for purely local actions.
   `claude/hooks/require-destructive-approval.py` enforces this; it is a denylist, so a destructive command
   it does not recognise still needs the same confirmation from you.
+- NEVER create a database, copy, restore or backup without my explicit yes, not even a temporary or
+  empty one. Test in the existing database, inside a transaction that is rolled back; test user data
+  goes there too. `claude/hooks/require-db-copy-approval.py` enforces the forms it can read; the rest
+  still needs my yes.
 - When executing an implementation plan, DEFAULT to inline execution (executing-plans skill) over
   subagent-driven; only go subagent-driven if the user asks for it. This default applies to ALL work,
   not just formal plan execution: checks, research, fixes, one-off asks stay inline. Reach for Agent
